@@ -38,7 +38,8 @@ window.addEventListener('load', function () {
         if (keys[i].type === 'keydown') down[keys[i].key] = true;
         if (keys[i].type === 'keyup') delete down[keys[i].key];
       }
-      return Object.keys(down).sort().join('+') || '(none)';
+      return Object.keys(down).map(function (k) { return k === ' ' ? 'Space' : k; })
+        .sort().join('+') || '(none)';
     }
     if (pl) {
       pl.addEventListener('keydown', function (e) { keys.push({ type: 'keydown', key: e.key }); });
@@ -74,6 +75,13 @@ window.addEventListener('load', function () {
     /* ---------- part 2: floating analog stick ---------- */
     log('--- stick ---');
     if (!pl) { log('SKIP stick: no ruffle player element yet'); log('DONE'); return; }
+
+    // A (JUMP) must send BOTH virtual keys the game accepts: C (67) and Space (32)
+    // (game: Key.isDown(67) || Key.isDown(32) — frame_2/DoAction_2.as:214)
+    fire(jump, 'pointerdown', 71);
+    log('A1 A held        : keys=' + keyState() + '   <- must contain c AND Space');
+    fire(jump, 'pointerup', 71);
+    log('A1 A released    : keys=' + keyState() + '   <- must be (none)');
 
     // anchor the stick at (200,400) inside its zone (zone starts at 0,0)
     fire(zone, 'pointerdown', 31, 200, 400);

@@ -144,7 +144,10 @@
 
 <div id="pad">
   <!-- action cluster: A = jump (C), B = spin (X), C = FLUDD (Z) -->
-  <div class="btn" id="bJump"  data-key="c">A<small>JUMP · C</small></div>
+  <!-- A sends BOTH C and Space: the game's own jump check is
+       Key.isDown(67) || Key.isDown(32) (evidence/gen3_ffdec .../frame_2/DoAction_2.as:214),
+       so whichever a runtime maps correctly, the jump fires. -->
+  <div class="btn" id="bJump"  data-key="c" data-key2=" ">A<small>JUMP · C</small></div>
   <div class="btn" id="bSpin"  data-key="x">B<small>SPIN · X</small></div>
   <div class="btn" id="bFludd" data-key="z">C<small>FLUDD · Z</small></div>
 
@@ -235,7 +238,8 @@
     "ArrowLeft": "ArrowLeft", "ArrowRight": "ArrowRight",
     "ArrowUp": "ArrowUp", "ArrowDown": "ArrowDown",
     "c": "KeyC", "x": "KeyX", "z": "KeyZ", "p": "KeyP",
-    "=": "Equal", "-": "Minus"
+    "=": "Equal", "-": "Minus",
+    " ": "Space"
   };
   function sendKey(key, type) {
     if (!player) return;
@@ -245,22 +249,32 @@
     player.dispatchEvent(ev);
   }
 
+  /** A button may drive more than one virtual key (A = jump = C + Space). */
+  function keysOf(btn) {
+    var out = [];
+    var a = btn.getAttribute("data-key");
+    var b = btn.getAttribute("data-key2");
+    if (a) out.push(a);
+    if (b && b !== a) out.push(b);
+    return out;
+  }
+
   /*
     STUCK-KEY SAFETY (v1.0.6, kept): button pointers are tracked at the WINDOW level,
     so pointerup/pointercancel bubble here even when a finger slides off the button.
   */
-  var held = {}; // pointerId -> {key, btn}
+  var held = {}; // pointerId -> {keys, btn}
 
   function press(btn, pid) {
-    var key = btn.getAttribute("data-key");
     // offsetParent === null means display:none (a hidden control cannot be pressed,
     // not even by an injected event or a weird event order).
-    if (!key || held[pid] || btn.offsetParent === null) return;
-    held[pid] = { key: key, btn: btn };
+    var keys = keysOf(btn);
+    if (!keys.length || held[pid] || btn.offsetParent === null) return;
+    held[pid] = { keys: keys, btn: btn };
     btn.classList.add("active");
     if (btn.setPointerCapture) { try { btn.setPointerCapture(pid); } catch (e) {} }
     if (navigator.vibrate) { try { navigator.vibrate(12); } catch (e) {} }
-    sendKey(key, "keydown");
+    for (var i = 0; i < keys.length; i++) sendKey(keys[i], "keydown");
   }
 
   function releasePointer(pid) {
@@ -269,7 +283,7 @@
     delete held[pid];
     if (h.btn) h.btn.classList.remove("active");
     if (h.btn && h.btn.releasePointerCapture) { try { h.btn.releasePointerCapture(pid); } catch (e) {} }
-    sendKey(h.key, "keyup");
+    for (var i = 0; i < h.keys.length; i++) sendKey(h.keys[i], "keyup");
   }
 
   window.addEventListener("pointerdown", function (e) {
@@ -369,7 +383,7 @@
       if (held.hasOwnProperty(pid)) {
         var h = held[pid];
         if (h.btn) h.btn.classList.remove("active");
-        sendKey(h.key, "keyup");
+        for (var k = 0; k < h.keys.length; k++) sendKey(h.keys[k], "keyup");
       }
     }
     held = {};
