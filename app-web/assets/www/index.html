@@ -6,12 +6,14 @@
 <meta name="theme-color" content="#000000">
 <title>Super Mario 63</title>
 <style>
+  :root { --safe: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px); }
   html, body {
     margin: 0; padding: 0; width: 100%; height: 100%;
     background: #000; overflow: hidden;
     touch-action: none; overscroll-behavior: none;
     -webkit-user-select: none; user-select: none;
     -webkit-tap-highlight-color: transparent;
+    -webkit-touch-callout: none;
     font-family: system-ui, sans-serif;
   }
   #stage { position: absolute; inset: 0; background: #000; }
@@ -62,13 +64,14 @@
   #stickKnob.on { opacity: 1; transform: translate(-50%, -50%) scale(1); }
 
   /* ================= action pad ================= */
-  #pad { position: absolute; inset: 0; pointer-events: none; z-index: 20; }
+  #pad { position: absolute; inset: var(--safe); pointer-events: none; z-index: 20; }
   .btn {
     position: absolute; box-sizing: border-box;
     display: flex; align-items: center; justify-content: center; text-align: center;
     border-radius: 999px;
-    background: rgba(255,255,255,.09);
-    border: 2px solid rgba(255,255,255,.28);
+    background: rgba(255,255,255,.08);
+    border: 1.5px solid rgba(255,255,255,.26);
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
     color: rgba(255,255,255,.88);
     font: 700 13px/1.05 system-ui, sans-serif;
     text-shadow: 0 1px 2px #000;
@@ -79,6 +82,11 @@
   .btn small { display: block; font-weight: 600; font-size: 9px; opacity: .75; margin-top: 1px; }
   .btn.active { background: rgba(255,255,255,.34); border-color: rgba(255,255,255,.8); transform: scale(.94); }
   .btn:active  { background: rgba(255,255,255,.22); }
+  #bJump  { --t: 255,92,104; }
+  #bSpin  { --t: 96,172,255; }
+  #bFludd { --t: 255,208,92; }
+  #bJump, #bSpin, #bFludd { background: rgba(var(--t), .14); border-color: rgba(var(--t), .55); }
+  #bJump.active, #bSpin.active, #bFludd.active { background: rgba(var(--t), .38); border-color: rgb(var(--t)); }
 
   #bJump { right: 22px;  bottom: 74px;  width: 86px; height: 86px; font-size: 17px; }
   #bSpin { right: 116px; bottom: 84px;  width: 62px; height: 62px; }
@@ -89,16 +97,17 @@
 
   /* status line: NO auto-hide — it stays until something replaces it */
   #status {
-    position: absolute; left: 50%; top: 8px; transform: translateX(-50%);
-    color: #fff; background: rgba(0,0,0,.55); border-radius: 10px;
-    padding: 5px 10px; font: 12px/1.2 system-ui, sans-serif; z-index: 30;
-    max-width: 90%; text-align: center;
+    position: absolute; left: 50%; top: calc(8px + env(safe-area-inset-top, 0px)); transform: translateX(-50%);
+    color: #fff; background: rgba(0,0,0,.5); border-radius: 999px;
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    padding: 5px 14px; font: 12px/1.2 system-ui, sans-serif; z-index: 30;
+    max-width: 90%; text-align: center; pointer-events: none;
   }
 
   /* ================= pad toggle: hides EVERYTHING touchable (v1.0.8) =================
      The chip lives outside #pad and #stickzone and stays on screen in both states,
      so it is always the way back. "Hidden" dims it so it can be forgotten. */
-  #padToggleWrap { position: absolute; inset: 0; pointer-events: none; z-index: 40; }
+  #padToggleWrap { position: absolute; inset: var(--safe); pointer-events: none; z-index: 40; }
   #padToggle {
     position: absolute; right: 18px; bottom: 170px; width: 40px; height: 30px;
     border-radius: 999px; box-sizing: border-box;
@@ -114,7 +123,6 @@
 
   /* small phones: slightly tighter stick + cluster */
   @media (max-width: 620px) {
-    #stickRing, #stickKnob { }
     #bJump { width: 74px; height: 74px; bottom: 62px; right: 14px; }
     #bSpin { width: 54px; height: 54px; right: 96px; bottom: 70px; }
     #bFludd{ width: 54px; height: 54px; right: 30px; bottom: 12px; }
@@ -269,8 +277,12 @@
     var btn = (t && t.closest) ? t.closest("[data-key]") : null;
     if (btn) { e.preventDefault(); press(btn, e.pointerId); }
   }, { passive: false });
-  window.addEventListener("pointerup", function (e) { releasePointer(e.pointerId); });
-  window.addEventListener("pointercancel", function (e) { releasePointer(e.pointerId); });
+  ["pointerup", "pointercancel"].forEach(function (t) {
+    window.addEventListener(t, function (e) {
+      releasePointer(e.pointerId);
+      if (e.pointerId === stick.pid) stickEnd();
+    });
+  });
 
   /* ---------------- floating analog stick ---------------- */
   // Flash games of this era read the KEYBOARD, so "analog" movement is expressed as
@@ -351,13 +363,6 @@
   window.addEventListener("pointermove", function (e) {
     if (e.pointerId === stick.pid) stickUpdate(e.clientX, e.clientY);
   }, { passive: true });
-
-  window.addEventListener("pointerup", function (e) {
-    if (e.pointerId === stick.pid) stickEnd();
-  });
-  window.addEventListener("pointercancel", function (e) {
-    if (e.pointerId === stick.pid) stickEnd();
-  });
 
   function releaseAll() {
     for (var pid in held) {
