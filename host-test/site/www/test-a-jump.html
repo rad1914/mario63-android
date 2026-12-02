@@ -1,0 +1,31 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>A-button live proof</title>
+<body style="margin:0;background:#000">
+<iframe id="f" src="/index.html" style="width:100%;height:100vh;border:0"></iframe>
+<script>
+// Live proof for the A (JUMP) button: load the game, then from t=20s tap A every 3s
+// through the SAME path the pad uses (player.dispatchEvent KeyboardEvent), until the
+// run ends. location.hash = '#nopress' skips the presses (control run).
+window.addEventListener('load', function () {
+  var press = location.hash !== '#nopress';
+  setTimeout(function () {
+    var f = document.getElementById('f');
+    var d = f.contentDocument;
+    var pl = d.querySelector('ruffle-player');
+    if (!press) { console.log('A-JUMP-TEST control run (no press)'); return; }
+    if (!pl) { console.log('A-JUMP-TEST ERROR no player element'); return; }
+    console.log('A-JUMP-TEST pressing A via ' + (pl.tagName));
+    var i = 0;
+    var iv = setInterval(function () {
+      if (++i > 12) { clearInterval(iv); return; }
+      pl.dispatchEvent(new d.defaultView.KeyboardEvent('keydown',
+        { key: 'c', code: 'KeyC', bubbles: true, cancelable: true }));
+      setTimeout(function () {
+        pl.dispatchEvent(new d.defaultView.KeyboardEvent('keyup',
+          { key: 'c', code: 'KeyC', bubbles: true, cancelable: true }));
+      }, 180);
+    }, 3000);
+  }, 8000);
+});
+</script>
