@@ -1,0 +1,53 @@
+########## W5 VERIFY (ruffle-web build): artifacts/super-mario-63-ruffle-web.apk
+--- 0. file facts
+-rw-r--r-- 1 root root 25613344 Dec  2 11:57 artifacts/super-mario-63-ruffle-web.apk
+a282896fcdce030ff2c8051f03971b1ac8a4efe5cdd221b7f2a6370512abfb57  artifacts/super-mario-63-ruffle-web.apk
+artifacts/super-mario-63-ruffle-web.apk: Android package (APK), with AndroidManifest.xml
+--- 1. zip integrity
+  PASS  zip integrity
+--- 2. required entries
+  PASS  entry AndroidManifest.xml
+  PASS  entry classes.dex
+  PASS  entry resources.arsc
+  PASS  entry www/index.html
+  PASS  entry www/super-mario-63.swf
+  PASS  entry www/ruffle/ruffle.js
+  PASS  entry www/ruffle/ruffle_web_bg.QDRSAAAZ.wasm
+  PASS  entry www/ruffle/ruffle_web-wasm_mvp_bg.UMWKJ7EM.wasm
+--- 3. SWF inside assets is byte-identical to the shipped original
+  PASS  assets SWF sha256 (ffce8a27cb0132f301a507304064e8e74fce9baae861dd8de0b70b1d7b90e743)
+--- 4. aapt2 badging
+       package: name='com.rad.supmario63' versionCode='101' versionName='1.0.1' platformBuildVersionName='14' platformBuildVersionCode='34' compileSdkVersion='34' compileSdkVersionCodename='14'
+       sdkVersion:'21'
+       targetSdkVersion:'34'
+       application-label:'Super Mario 63'
+       application-icon-160:'res/drawable/ic_launcher.xml'
+       launchable-activity: name='com.rad.supmario63.MainActivity'  label='' icon=''
+  PASS  launchable activity com.rad.supmario63.MainActivity
+--- 5. dex sanity (DEX v035, both classes present)
+  PASS  classes.dex magic
+  PASS  dex class LocalHttpServer
+  PASS  dex class MainActivity
+--- 6. signature schemes + alignment
+       Verified using v1 scheme (JAR signing): true
+       Verified using v2 scheme (APK Signature Scheme v2): true
+       Verified using v3 scheme (APK Signature Scheme v3): true
+       Verified using v3.1 scheme (APK Signature Scheme v3.1): false
+       Verified using v4 scheme (APK Signature Scheme v4): false
+  PASS  apksigner verify
+  PASS  zipalign
+--- 7. payload size summary
+             2832  AndroidManifest.xml
+              588  resources.arsc
+            10264  classes.dex
+             8525  www/index.html
+             9723  www/ruffle/LICENSE_APACHE
+             1097  www/ruffle/LICENSE_MIT
+              483  www/ruffle/package.json
+           683062  www/ruffle/ruffle.js
+         14638326  www/ruffle/ruffle_web_bg.QDRSAAAZ.wasm
+         14513591  www/ruffle/ruffle_web-wasm_mvp_bg.UMWKJ7EM.wasm
+         15228689  www/super-mario-63.swf
+--- adb install (expected to fail: no device attached)
+       adb: no devices/emulators found
+--- W5 done (exit 0)

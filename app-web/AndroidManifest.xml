@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Android app for Super Mario 63 (SWF v8, AVM1/AS2) - Path C build.
+
+  Why this exists instead of the AIR build in ../app/:
+  the game is 100% ActionScript 2 (19 DoAction tags, 0 DoABC) and Adobe/Harman AIR's
+  mobileDevice profile does NOT execute ActionScript 2, so in the AIR APK none of the
+  game's scripts ran (no stop(), no gotoAndStop("Title"), no scene navigation) and the
+  root timeline flipped through all 24 scene frames.
+  This app plays the very same SWF with ruffle-web (Rust AVM1/AS2 engine compiled to
+  wasm) inside a WebView, and adds an on-screen keyboard pad because the game expects
+  arrow keys + C/X/Z/P.
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="com.rad.supmario63"
+    android:versionCode="105"
+    android:versionName="1.0.5">
+
+    <uses-sdk android:minSdkVersion="21" android:targetSdkVersion="34" />
+
+    <!-- WebView only; no sensitive permissions at all. The SWF and the player are in assets. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
+    <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
+
+    <application
+        android:label="Super Mario 63"
+        android:icon="@drawable/ic_launcher"
+        android:hasCode="true"
+        android:allowBackup="true"
+        android:usesCleartextTraffic="true"
+        android:hardwareAccelerated="true"
+        android:theme="@android:style/Theme.NoTitleBar.Fullscreen">
+
+        <activity
+            android:name="com.rad.supmario63.MainActivity"
+            android:exported="true"
+            android:screenOrientation="sensorLandscape"
+            android:launchMode="singleTask"
+            android:configChanges="orientation|screenSize|keyboardHidden|keyboard|navigation"
+            android:resizeableActivity="false">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>

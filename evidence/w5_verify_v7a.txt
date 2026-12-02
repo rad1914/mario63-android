@@ -1,0 +1,68 @@
+########## W5 VERIFY: artifacts/super-mario-63-armeabi-v7a.apk
+--- 0. file facts
+-rw-r--r-- 1 root root 23603922 Dec  1 20:43 artifacts/super-mario-63-armeabi-v7a.apk
+artifacts/super-mario-63-armeabi-v7a.apk: Android package (APK), with gradle app-metadata.properties
+593debe3f639dc5c9b0ab0dec0d9ad2d88f9306b346e3b689bc5112d9f481023  artifacts/super-mario-63-armeabi-v7a.apk
+--- 1. zip integrity
+    testing: META-INF/CERT.RSA        OK
+    testing: META-INF/MANIFEST.MF     OK
+No errors detected in compressed data of artifacts/super-mario-63-armeabi-v7a.apk.
+--- 2. zip listing (key entries)
+   530064  1981-01-01 01:01   classes.dex
+ 15370116  1981-01-01 01:01   lib/armeabi-v7a/libCore.so
+ 15228689  1981-01-01 01:01   assets/super-mario-63.swf
+     5728  1981-01-01 01:01   AndroidManifest.xml
+    59208  1981-01-01 01:01   resources.arsc
+--- 3. aapt2 badging
+package: name='air.com.rad.supmario63' versionCode='1000000' versionName='1.0.0' platformBuildVersionName='14' platformBuildVersionCode='34' compileSdkVersion='34' compileSdkVersionCodename='14'
+sdkVersion:'21'
+targetSdkVersion:'36'
+application-label:'Super Mario 63'
+application-label-cs:'Super Mario 63'
+application-label-da:'Super Mario 63'
+application-label-de:'Super Mario 63'
+application-label-el:'Super Mario 63'
+application-label-es:'Super Mario 63'
+application-label-fi:'Super Mario 63'
+application-label-fr:'Super Mario 63'
+application-label-in:'Super Mario 63'
+application-label-it:'Super Mario 63'
+application-label-iw:'Super Mario 63'
+application-label-ja:'Super Mario 63'
+application-label-ko:'Super Mario 63'
+application-label-ms:'Super Mario 63'
+application-label-nb:'Super Mario 63'
+application-label-nl:'Super Mario 63'
+application-label-pl:'Super Mario 63'
+application-label-pt:'Super Mario 63'
+application-label-ru:'Super Mario 63'
+application-label-sv:'Super Mario 63'
+application-label-th:'Super Mario 63'
+application-label-tr:'Super Mario 63'
+application-label-vi:'Super Mario 63'
+application-label-zh-CN:'Super Mario 63'
+application-label-zh-TW:'Super Mario 63'
+application-icon-120:'res/cH.png'
+application-icon-160:'res/7j.png'
+application-icon-240:'res/_J.png'
+application-icon-320:'res/mS.png'
+application-icon-480:'res/ly.png'
+application-icon-640:'res/hW.png'
+application-icon-65534:'res/7j.png'
+application-icon-65535:'res/hW.png'
+application: label='Super Mario 63' icon='res/7j.png'
+launchable-activity: name='air.com.rad.supmario63.AIRAppEntry'  label='Super Mario 63' icon=''
+feature-group: label=''
+  uses-feature: name='android.hardware.faketouch'
+--- 4. launcher activity check
+package: name='air.com.rad.supmario63' versionCode='1000000' versionName='1.0.0' platformBuildVersionName='14' platformBuildVersionCode='34' compileSdkVersion='34' compileSdkVersionCodename='14'
+application-label:'Super Mario 63'
+launchable-activity: name='air.com.rad.supmario63.AIRAppEntry'  label='Super Mario 63' icon=''
+--- 5. dex presence count
+1
+--- 6. native libs per abi
+      1 lib/armeabi-v7a
+15370116 lib/armeabi-v7a/libCore.so
+--- 7. SWF inside assets
+ 15228689  1981-01-01 01:01   assets/super-mario-63.swf
+--- W5 done

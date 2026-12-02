@@ -1,0 +1,2 @@
+12298d171d69b583221ec1371f1e864cfa729d060e645fa08cfb911a1f4aef19  artifacts/super-mario-63-arm64-v8a.apk
+593debe3f639dc5c9b0ab0dec0d9ad2d88f9306b346e3b689bc5112d9f481023  artifacts/super-mario-63-armeabi-v7a.apk

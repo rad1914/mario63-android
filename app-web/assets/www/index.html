@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>Super Mario 63</title>
+<style>
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%;
+    background: #000; overflow: hidden;
+    touch-action: none; overscroll-behavior: none;
+    -webkit-user-select: none; user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    font-family: system-ui, sans-serif;
+  }
+  #stage { position: absolute; inset: 0; background: #000; }
+  ruffle-player { display: block; width: 100%; height: 100%; outline: none; }
+
+  /* ================= on-screen keyboard pad (revamped) ================= */
+  #pad { position: absolute; inset: 0; pointer-events: none; z-index: 20; }
+  .btn {
+    position: absolute; box-sizing: border-box;
+    display: flex; align-items: center; justify-content: center; text-align: center;
+    border-radius: 999px;
+    background: rgba(255,255,255,.09);
+    border: 2px solid rgba(255,255,255,.28);
+    color: rgba(255,255,255,.88);
+    font: 700 13px/1.05 system-ui, sans-serif;
+    text-shadow: 0 1px 2px #000;
+    pointer-events: auto; touch-action: none;
+    transition: transform .05s ease, background .05s ease;
+    box-shadow: 0 2px 8px rgba(0,0,0,.45);
+  }
+  .btn small { display: block; font-weight: 600; font-size: 9px; opacity: .75; margin-top: 1px; }
+  .btn.active { background: rgba(255,255,255,.34); border-color: rgba(255,255,255,.8); transform: scale(.94); }
+  .btn:active  { background: rgba(255,255,255,.22); }
+
+  /* ---- d-pad: one rounded plate, four arms, inert hub ---- */
+  #dpad {
+    position: absolute; left: 18px; bottom: 84px; width: 150px; height: 150px;
+    border-radius: 28px; background: rgba(255,255,255,.05);
+    border: 2px solid rgba(255,255,255,.18);
+    pointer-events: auto; touch-action: none;
+  }
+  .dbtn {
+    position: absolute; box-sizing: border-box;
+    display: flex; align-items: center; justify-content: center;
+    color: rgba(255,255,255,.85); font-size: 26px;
+    background: rgba(255,255,255,.08); border: 2px solid rgba(255,255,255,.22);
+    touch-action: none; transition: transform .05s ease, background .05s ease;
+  }
+  .dbtn.active { background: rgba(255,255,255,.34); border-color: rgba(255,255,255,.8); transform: scale(.94); }
+  #dLeft  { left: 0;   top: 50px;  width: 50px; height: 50px; border-radius: 16px 0 0 16px; }
+  #dRight { right: 0;  top: 50px;  width: 50px; height: 50px; border-radius: 0 16px 16px 0; }
+  #dUp    { left: 50px;  top: 0;    width: 50px; height: 50px; border-radius: 16px 16px 0 0; }
+  #dDown  { left: 50px;  bottom: 0; width: 50px; height: 50px; border-radius: 0 0 16px 16px; }
+  #dHub {
+    position: absolute; left: 50px; top: 50px; width: 50px; height: 50px;
+    border-radius: 12px; background: rgba(255,255,255,.07);
+    border: 2px solid rgba(255,255,255,.14);
+  }
+
+  /* ---- action cluster ---- */
+  #bJump { right: 22px;  bottom: 74px;  width: 86px; height: 86px; font-size: 17px; }
+  #bSpin { right: 116px; bottom: 84px;  width: 62px; height: 62px; }
+  #bFludd{ right: 40px;  bottom: 16px;  width: 62px; height: 62px; }
+  #bMenu { right: 22px;  top: 20px;     width: 54px; height: 54px; }
+  #bZoomOut { right: 84px;  top: 20px;  width: 40px; height: 40px; font-size: 18px; }
+  #bZoomIn  { right: 20px;  top: 88px;  width: 40px; height: 40px; font-size: 18px; }
+
+  #padToggle { right: 18px; bottom: 170px; width: 40px; height: 30px; font-size: 10px; }
+
+  #status {
+    position: absolute; left: 50%; top: 8px; transform: translateX(-50%);
+    color: #fff; background: rgba(0,0,0,.55); border-radius: 10px;
+    padding: 5px 10px; font: 12px/1.2 system-ui, sans-serif; z-index: 30;
+    max-width: 90%; text-align: center; transition: opacity .4s;
+  }
+
+  /* small phones: slightly tighter pad */
+  @media (max-width: 620px) {
+    #dpad { left: 12px; bottom: 60px; width: 128px; height: 128px; }
+    #dLeft, #dRight { top: 39px; width: 42px; height: 42px; }
+    #dUp, #dDown { left: 39px; width: 42px; height: 42px; }
+    #dHub { left: 39px; top: 39px; width: 42px; height: 42px; }
+    #bJump { width: 74px; height: 74px; bottom: 62px; right: 14px; }
+    #bSpin { width: 54px; height: 54px; right: 96px; bottom: 70px; }
+    #bFludd{ width: 54px; height: 54px; right: 30px; bottom: 12px; }
+  }
+</style>
+</head>
+<body>
+
+<div id="stage"></div>
+
+<div id="pad">
+  <!-- d-pad: arrows 37/38/39/40 -->
+  <div id="dpad">
+    <div class="dbtn" id="dLeft"  data-key="ArrowLeft">&#9664;</div>
+    <div class="dbtn" id="dRight" data-key="ArrowRight">&#9654;</div>
+    <div class="dbtn" id="dUp"    data-key="ArrowUp">&#9650;</div>
+    <div class="dbtn" id="dDown"  data-key="ArrowDown">&#9660;</div>
+    <div id="dHub"></div>
+  </div>
+
+  <!-- action cluster: A = jump (C), B = spin (X), C = FLUDD (Z) -->
+  <div class="btn" id="bJump"  data-key="c">A<small>JUMP · C</small></div>
+  <div class="btn" id="bSpin"  data-key="x">B<small>SPIN · X</small></div>
+  <div class="btn" id="bFludd" data-key="z">C<small>FLUDD · Z</small></div>
+
+  <!-- pause / menu (P) -->
+  <div class="btn" id="bMenu" data-key="p">&#10073;&#10073;<small>MENU</small></div>
+
+  <!-- camera zoom (= / -) -->
+  <div class="btn" id="bZoomIn"  data-key="=">+</div>
+  <div class="btn" id="bZoomOut" data-key="-">&minus;</div>
+
+  <div class="btn" id="padToggle" title="show / hide the on-screen pad">pad</div>
+</div>
+
+<div id="status">starting player&hellip;</div>
+
+<script>
+  // Must be set before ruffle.js is evaluated.
+  window.RufflePlayer = window.RufflePlayer || {};
+  window.RufflePlayer.config = {
+    autoplay: "on",          // the game itself decides what to do; never gate on a click
+    letterbox: "on",         // keep the SWF's 450x300 aspect ratio (no stretching)
+    backgroundColor: "#000000",
+    contextMenu: "off",      // in-game menus, not the player's right-click menu
+    unmuteOverlay: "hidden", // the game starts with music; do not show a mute button
+    quality: "high",
+    volume: 1
+  };
+</script>
+<script src="ruffle/ruffle.js" onerror="document.getElementById('status').textContent='error: ruffle.js did not load'"></script>
+<script>
+(function () {
+  var statusEl = document.getElementById("status");
+  var player = null;
+
+  function say(msg, keep) {
+    statusEl.textContent = msg;
+    statusEl.style.opacity = "1";
+    if (!keep) setTimeout(function () { statusEl.style.opacity = "0"; }, 3500);
+  }
+
+  function start() {
+    if (!window.RufflePlayer || !window.RufflePlayer.newest) {
+      say("error: ruffle.js failed to initialise", true);
+      return;
+    }
+    try {
+      var ruffle = window.RufflePlayer.newest();
+      player = ruffle.createPlayer();
+      player.setAttribute("aria-label", "Super Mario 63");
+      player.style.width = "100%";
+      player.style.height = "100%";
+      document.getElementById("stage").appendChild(player);
+
+      player.addEventListener("loadeddata", function () { say("loaded \u2013 press A / tap START"); });
+      player.addEventListener("error", function (e) { say("player error: " + (e && e.detail ? e.detail : "unknown"), true); });
+
+      // Keep the keyboard focus on the player element.
+      var focusPlayer = function () { try { player.focus(); } catch (e) {} };
+      player.addEventListener("pointerdown", focusPlayer);
+      player.addEventListener("pointerup", focusPlayer);
+
+      player.load({ url: "super-mario-63.swf", refererPolicy: "no-referrer" }).then(function () {
+        say("loaded \u2013 game is running");
+        focusPlayer();
+        try { if (player.play) player.play(); } catch (e) {}
+      }).catch(function (err) {
+        say("load failed: " + err, true);
+      });
+
+      focusPlayer();
+    } catch (e) {
+      say("error: " + e, true);
+    }
+  }
+
+  // ruffle.js is a classic script, so it is already parsed here.
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", start);
+  } else {
+    start();
+  }
+
+  /* ---------------- revamped on-screen pad ---------------- */
+  // Ruffle expects KeyboardEvents on the player element (that is exactly what its own
+  // virtual keyboard does), with `key` naming the virtual key. Flash virtual key codes:
+  // arrows 37/38/39/40, C=67, X=88, Z=90, P=80, Space=32, Shift=16.
+  // We set both `key` and `code` (Ruffle prefers `code` when present) so letters and
+  // arrows resolve the same way on every WebView build.
+  var CODE_OF = {
+    "ArrowLeft": "ArrowLeft", "ArrowRight": "ArrowRight",
+    "ArrowUp": "ArrowUp", "ArrowDown": "ArrowDown",
+    "c": "KeyC", "x": "KeyX", "z": "KeyZ", "p": "KeyP",
+    "=": "Equal", "-": "Minus"
+  };
+  function sendKey(key, type) {
+    if (!player) return;
+    var ev = new KeyboardEvent(type, {
+      key: key, code: CODE_OF[key] || "", bubbles: true, cancelable: true
+    });
+    player.dispatchEvent(ev);
+  }
+
+  // Per-pointer tracking so d-pad + jump can be held at the same time on a real
+  // multi-touch screen; each pointer id owns at most one key.
+  var held = {}; // pointerId -> {key, btn}
+
+  function press(btn, e) {
+    var key = btn.getAttribute("data-key");
+    if (!key || held[e.pointerId]) return;
+    held[e.pointerId] = { key: key, btn: btn };
+    btn.classList.add("active");
+    if (btn.setPointerCapture) { try { btn.setPointerCapture(e.pointerId); } catch (err) {} }
+    if (navigator.vibrate) { try { navigator.vibrate(12); } catch (err) {} }
+    sendKey(key, "keydown");
+  }
+
+  function release(btn, e) {
+    var key = btn.getAttribute("data-key");
+    if (!key) return;
+    var h = held[e.pointerId];
+    if (!h || h.key !== key) return;
+    delete held[e.pointerId];
+    btn.classList.remove("active");
+    if (btn.releasePointerCapture) { try { btn.releasePointerCapture(e.pointerId); } catch (err) {} }
+    sendKey(key, "keyup");
+  }
+
+  function releaseAll() {
+    for (var pid in held) {
+      if (held.hasOwnProperty(pid)) sendKey(held[pid].key, "keyup");
+    }
+    held = {};
+    var act = document.querySelectorAll(".btn.active, .dbtn.active");
+    for (var i = 0; i < act.length; i++) act[i].classList.remove("active");
+  }
+
+  var buttons = document.querySelectorAll(".btn[data-key], .dbtn[data-key]");
+  Array.prototype.forEach.call(buttons, function (btn) {
+    btn.addEventListener("pointerdown",  function (e) { e.preventDefault(); press(btn, e); });
+    btn.addEventListener("pointerup",    function (e) { e.preventDefault(); release(btn, e); });
+    btn.addEventListener("pointercancel", function (e) { release(btn, e); });
+    btn.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+  });
+  window.addEventListener("blur", releaseAll);
+  document.addEventListener("visibilitychange", function () { if (document.hidden) releaseAll(); });
+
+  // Show / hide the pad.
+  var pad = document.getElementById("pad");
+  document.getElementById("padToggle").addEventListener("click", function () {
+    var hidden = pad.style.display === "none";
+    pad.style.display = hidden ? "block" : "none";
+    releaseAll();
+  });
+
+  // Double-tap on the player toggles the pad too (useful with a real keyboard).
+  document.getElementById("stage").addEventListener("dblclick", function () {
+    pad.style.display = pad.style.display === "none" ? "block" : "none";
+  });
+})();
+</script>
+</body>
+</html>

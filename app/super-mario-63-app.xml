@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<application xmlns="http://ns.adobe.com/air/application/51.3"
+             xmlns:android="http://schemas.android.com/apk/res/android">
+    <id>com.rad.supmario63</id>
+    <versionNumber>1.0.0</versionNumber>
+    <versionLabel>1.0.0</versionLabel>
+    <filename>Super Mario 63</filename>
+    <description>Super Mario 63 (SWF v8, AVM1/AS2) packaged fully offline with the Adobe AIR captive runtime.</description>
+    <copyright>(c) runouw / fan-game; packaged locally, not for redistribution.</copyright>
+    <initialWindow>
+        <content>super-mario-63.swf</content>
+        <visible>true</visible>
+        <systemChrome>none</systemChrome>
+        <transparent>false</transparent>
+        <width>450</width>
+        <height>300</height>
+        <aspectRatio>landscape</aspectRatio>
+        <autoOrients>false</autoOrients>
+        <renderMode>auto</renderMode>
+        <fullScreen>false</fullScreen>
+    </initialWindow>
+</application>

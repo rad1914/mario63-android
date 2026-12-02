@@ -1,0 +1,34 @@
+# --- secrets: NEVER commit ---
+.gitlab-credentials.env
+*.env
+!.env.example
+
+# --- toolchains and downloads (multi-GB, re-obtainable) ---
+env/
+third_party/
+
+# --- build outputs (reproduce with app-web/build.sh) ---
+artifacts/
+app-web/build/
+app-web/*.idsig
+host-test/out/
+host-test/server*.log
+host-test/server.pid
+
+# --- raw analysis evidence too big/derived to version (regenerate with the scripts in evidence/) ---
+evidence/super-mario-63.fws
+evidence/swfdump_full.txt
+
+# --- editor/OS noise ---
+*.log
+*.tmp
+.DS_Store
+# --- test scratch / tool droppings (never project content) ---
+repro/
+evidence/gen3_ffdec/
+evidence/*.log
+host-test/*.log
+
+# --- AIR packaging scratch (superseded build, kept only on disk) ---
+/assets/
+/mario63-release

@@ -1,0 +1,30 @@
+Adobe SWF Dump Utility
+Version 3.2.3 build 0
+Copyright 2003-2012 Adobe Systems Incorporated. All rights reserved.
+
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Parsing swf file:/root/Documents/deepseek-harness/default-workspace/mario63-android/app/super-mario-63.swf -->
+<swf xmlns="http://macromedia/2003/swfx" version="8" framerate="32.0" size="9000x6000" compressed="true" >
+  <!-- framecount=24 length=19232977 -->
+  <FileAttributes useDirectBlit="false" useGPU="false" hasMetadata="false" actionScript3="false" suppressCrossDomainCaching="false" swfRelativeUrls="false" useNetwork="false"/>
+  <SetBackgroundColor color="#000000"/>
+  <DefineBitsLossless2 id="1" encoding="base64">
+    eNrtlEEOwCAIBMku9nH9a//Qn1EUsXrruXHNmgwEhIsiYnKL2em+3Fbtd8i2t7f/6+OL6k8wUymF
+I+KkLlKStalzYgYqg1iYfiaGM7KhaCQVSI68dmbWvxz90QdgPI+cjy0AjAUErnXDQQ/kWAtp
+  </DefineBitsLossless2>
+  <DefineShape id="2" bounds="(-140,-180),(140,180)">
+    <fillstyle type="67" idref="65535" matrix="s20.0,20.0 t0,0" />
+    <fillstyle type="67" idref="1" matrix="s20.0,20.0 t-140,-180" />
+    <styleChange dx="-140" dy="-180" fillStyle1="2" />
+    <line dx="280" dy="0" />
+    <line dx="0" dy="360" />
+    <line dx="-280" dy="0" />
+    <line dx="0" dy="-360" />
+  </DefineShape>
+  <DefineBitsLossless2 id="3" encoding="base64">
+    eNrtj1EKgDAMQ0Obejjv6h28Wc3wpxUcfssCb/CyDlYAiROZuzhEDnTeycVi8V+2TwG6krVAKKjX
+zTUdVgq504rL6FN31vfG8Kl7cxWP/42BtoAZXva9AESdDDI=
+  </DefineBitsLossless2>
+  <DefineShape id="4" bounds="(-140,-180),(140,180)">
+    <fillstyle type="67" idref="65535" matrix="s20.0,20.0 t0,0" />
+    <fillstyle type="67" idref="3" matrix="s20.0,20.0 t-140,-180" />
