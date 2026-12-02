@@ -87,8 +87,6 @@
   #bZoomOut { right: 84px;  top: 20px;  width: 40px; height: 40px; font-size: 18px; }
   #bZoomIn  { right: 20px;  top: 88px;  width: 40px; height: 40px; font-size: 18px; }
 
-  #padToggle { right: 18px; bottom: 170px; width: 40px; height: 30px; font-size: 10px; }
-
   /* status line: NO auto-hide — it stays until something replaces it */
   #status {
     position: absolute; left: 50%; top: 8px; transform: translateX(-50%);
@@ -96,6 +94,23 @@
     padding: 5px 10px; font: 12px/1.2 system-ui, sans-serif; z-index: 30;
     max-width: 90%; text-align: center;
   }
+
+  /* ================= pad toggle: hides EVERYTHING touchable (v1.0.8) =================
+     The chip lives outside #pad and #stickzone and stays on screen in both states,
+     so it is always the way back. "Hidden" dims it so it can be forgotten. */
+  #padToggleWrap { position: absolute; inset: 0; pointer-events: none; z-index: 40; }
+  #padToggle {
+    position: absolute; right: 18px; bottom: 170px; width: 40px; height: 30px;
+    border-radius: 999px; box-sizing: border-box;
+    display: flex; align-items: center; justify-content: center;
+    background: rgba(255,255,255,.09); border: 2px solid rgba(255,255,255,.28);
+    color: rgba(255,255,255,.88); font: 700 10px/1 system-ui, sans-serif;
+    text-shadow: 0 1px 2px #000; pointer-events: auto; touch-action: none;
+    box-shadow: 0 2px 8px rgba(0,0,0,.45);
+    transition: opacity .15s ease;
+  }
+  #padToggle.off { opacity: .38; }
+  #pad.hidden, #stickzone.hidden { display: none; }
 
   /* small phones: slightly tighter stick + cluster */
   @media (max-width: 620px) {
@@ -116,6 +131,9 @@
   <div id="stickKnob"></div>
 </div>
 
+<!-- the always-visible way back to the controls -->
+<div id="padToggleWrap"><div class="btn" id="padToggle" title="show / hide every touch control">pad</div></div>
+
 <div id="pad">
   <!-- action cluster: A = jump (C), B = spin (X), C = FLUDD (Z) -->
   <div class="btn" id="bJump"  data-key="c">A<small>JUMP · C</small></div>
@@ -128,8 +146,6 @@
   <!-- camera zoom (= / -) -->
   <div class="btn" id="bZoomIn"  data-key="=">+</div>
   <div class="btn" id="bZoomOut" data-key="-">&minus;</div>
-
-  <div class="btn" id="padToggle" title="show / hide the on-screen pad">pad</div>
 </div>
 
 <div id="status">starting player&hellip;</div>
@@ -229,7 +245,9 @@
 
   function press(btn, pid) {
     var key = btn.getAttribute("data-key");
-    if (!key || held[pid]) return;
+    // offsetParent === null means display:none (a hidden control cannot be pressed,
+    // not even by an injected event or a weird event order).
+    if (!key || held[pid] || btn.offsetParent === null) return;
     held[pid] = { key: key, btn: btn };
     btn.classList.add("active");
     if (btn.setPointerCapture) { try { btn.setPointerCapture(pid); } catch (e) {} }
@@ -285,6 +303,7 @@
 
   function stickStart(e) {
     if (stick.pid !== null) return;                 // one stick at a time
+    if (zone.offsetParent === null) return;         // controls hidden: nothing to touch
     var r = zone.getBoundingClientRect();
     var ax = e.clientX - r.left, ay = e.clientY - r.top;
     stick.pid = e.pointerId;
@@ -297,6 +316,7 @@
 
   function stickUpdate(clientX, clientY) {
     if (stick.pid === null) return;
+    if (zone.offsetParent === null) { stickEnd(); return; }   // curtain came down mid-steer
     var r = zone.getBoundingClientRect();
     var dx = (clientX - r.left) - stick.ax;
     var dy = (clientY - r.top)  - stick.ay;
@@ -380,17 +400,34 @@
   stage.addEventListener("pointerup", cursorRelease);
   stage.addEventListener("pointercancel", cursorRelease);
 
-  /* ---------------- pad visibility ---------------- */
+  /* ---------------- hide / show every touch control ---------------- */
+  // One chip (outside #pad and #stickzone, always on screen) hides BOTH the action
+  // buttons and the analog stick — and the visible cursor — for a clean picture.
+  // Re-clicking it brings everything back. The hardware keyboard still works.
   var pad = document.getElementById("pad");
-  document.getElementById("padToggle").addEventListener("click", function () {
-    var hidden = pad.style.display === "none";
-    pad.style.display = hidden ? "block" : "none";
-    releaseAll();
+  var toggle = document.getElementById("padToggle");
+  var padVisible = true;
+
+  function setPadVisible(v) {
+    padVisible = v;
+    pad.classList.toggle("hidden", !v);
+    zone.classList.toggle("hidden", !v);
+    toggle.classList.toggle("off", !v);
+    if (!v) {
+      releaseAll();                       // nothing may keep walking behind the curtain
+      if (cursorPid !== null) { cursorPid = null; }
+      cursor.classList.remove("press", "on");
+    }
+  }
+
+  toggle.addEventListener("click", function (e) {
+    e.stopPropagation();
+    setPadVisible(!padVisible);
   });
 
-  // Double-tap on the player toggles the pad too (useful with a real keyboard).
+  // Double-tap on the player toggles the same state (useful with a real keyboard).
   stage.addEventListener("dblclick", function () {
-    pad.style.display = pad.style.display === "none" ? "block" : "none";
+    setPadVisible(!padVisible);
   });
 })();
 </script>

@@ -108,6 +108,44 @@ window.addEventListener('load', function () {
     log('S10 no-opposites : ' + c1 + ' / ' + c2);
     fire(zone, 'pointerup', 41);
 
+    /* ---------- part 4: one chip hides every touch control (v1.0.8) ---------- */
+    log('--- pad toggle ---');
+    var toggle = d.getElementById('padToggle');
+    var padEl = d.getElementById('pad');
+    var wrap = d.getElementById('padToggleWrap');
+
+    // the real safety case: you are WALKING and you press "pad" -> everything must
+    // vanish and every key must go up, or Mario keeps walking behind the curtain.
+    fire(zone, 'pointerdown', 61, 100, 200);
+    fire(zone, 'pointermove', 61, 160, 200);
+    var walking = keyState();
+    toggle.click();
+    log('T1 walking + pad : was ' + walking + ' -> now ' + keyState() + '   <- must be (none)');
+    log('T2 after click   : pad=' + (padEl.classList.contains('hidden') ? 'hidden' : 'shown') +
+        ' stickzone=' + (zone.classList.contains('hidden') ? 'hidden' : 'shown') +
+        ' display=' + f.getComputedStyle(zone).display +
+        ' toggleStillThere=' + (wrap.style.display !== 'none'));
+
+    // injected events cannot reach a display:none element
+    fire(zone, 'pointerdown', 63, 100, 200);
+    fire(zone, 'pointermove', 63, 160, 200);
+    log('T3 poke hidden   : keys=' + keyState() + '   <- must be (none)');
+
+    toggle.click();
+    log('T4 re-click      : pad=' + (padEl.classList.contains('hidden') ? 'hidden' : 'shown') +
+        ' stickzone=' + (zone.classList.contains('hidden') ? 'hidden' : 'shown'));
+    fire(zone, 'pointerdown', 64, 100, 200);          // stick works again
+    fire(zone, 'pointermove', 64, 160, 200);
+    log('T5 steer shown   : keys=' + keyState());
+    fire(zone, 'pointerup', 64);
+    log('T6 released      : keys=' + keyState());
+
+    // double-tap on the game toggles the same state
+    stage.dispatchEvent(new f.MouseEvent('dblclick', { bubbles: true, cancelable: true }));
+    log('T6 dbltap hides  : pad=' + (padEl.classList.contains('hidden') ? 'hidden' : 'shown'));
+    stage.dispatchEvent(new f.MouseEvent('dblclick', { bubbles: true, cancelable: true }));
+    log('T6 dbltap shows  : pad=' + (padEl.classList.contains('hidden') ? 'hidden' : 'shown'));
+
     log('DONE');
   }, 4000);
 });

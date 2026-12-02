@@ -1,0 +1,13 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>clean mode visual proof</title>
+<body style="margin:0;background:#000">
+<iframe id="f" src="/index.html" style="width:100%;height:100vh;border:0"></iframe>
+<script>
+window.addEventListener('load', function () {
+  setTimeout(function () {
+    var d = document.getElementById('f').contentDocument;
+    d.getElementById('padToggle').click();   // hide every touch control
+  }, 5000);
+});
+</script>
