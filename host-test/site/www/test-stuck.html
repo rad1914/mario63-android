@@ -1,0 +1,66 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>stuck-key + multitouch regression test</title>
+<body style="background:#111;color:#0f0;font:13px monospace">
+<pre id="out"></pre>
+<iframe id="f" src="/index.html" style="width:800px;height:480px"></iframe>
+<script>
+var out = [];
+function log(s) { out.push(s); document.getElementById('out').textContent = out.join('\n'); console.log('STUCKTEST ' + s); }
+
+window.addEventListener('load', function () {
+  // give the iframe's scripts (and ruffle bootstrap) a moment; pad JS runs at DOMContentLoaded
+  setTimeout(function () {
+    var f = document.getElementById('f').contentWindow;
+    var d = f.document;
+    var jump = d.getElementById('bJump');
+    var left = d.getElementById('dLeft');
+    var stage = d.getElementById('stage');
+
+    function fire(el, type, pid, x, y) {
+      el.dispatchEvent(new f.PointerEvent(type, {
+        pointerId: pid, bubbles: true, cancelable: true, composed: true,
+        clientX: x || 700, clientY: y || 400
+      }));
+    }
+    var active = function (el) { return el.classList.contains('active'); };
+    var state = function (el) { return active(el) ? 'HELD' : 'released'; };
+
+    // 1) normal press/release on the button itself
+    fire(jump, 'pointerdown', 7);
+    log('1 down on A      : ' + state(jump));
+    fire(jump, 'pointerup', 7);
+    log('1 up on A        : ' + state(jump));
+
+    // 2) THE STUCK CASE: press on A, slide off, release over the stage
+    fire(jump, 'pointerdown', 9);
+    log('2 down on A      : ' + state(jump));
+    fire(stage, 'pointerup', 9);           // finger left the button, up elsewhere
+    log('2 up on stage    : ' + state(jump) + '   <- must be released');
+
+    // 3) cancel case (system steals the gesture)
+    fire(jump, 'pointerdown', 11);
+    log('3 down on A      : ' + state(jump));
+    fire(d.body, 'pointercancel', 11);
+    log('3 cancel on body : ' + state(jump) + '   <- must be released');
+
+    // 4) multi-touch: A held, then dpad pressed and released -> A must survive
+    fire(jump, 'pointerdown', 21);
+    fire(left, 'pointerdown', 22);
+    log('4 A + dLeft held : ' + state(jump) + ' / ' + state(left));
+    fire(left, 'pointerup', 22);
+    log('4 dLeft released : ' + state(jump) + ' / ' + state(left) + '   <- A must stay HELD');
+    fire(jump, 'pointerup', 21);
+    log('4 A released     : ' + state(jump) + ' / ' + state(left));
+
+    // 5) same pointer reused for a second press (browser id churn)
+    fire(jump, 'pointerdown', 21);
+    fire(jump, 'pointerup', 21);
+    fire(left, 'pointerdown', 21);
+    log('5 pid reuse      : ' + state(jump) + ' / ' + state(left));
+    fire(left, 'pointerup', 21);
+
+    log('DONE');
+  }, 1500);
+});
+</script>

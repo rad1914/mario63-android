@@ -17,6 +17,22 @@
   #stage { position: absolute; inset: 0; background: #000; }
   ruffle-player { display: block; width: 100%; height: 100%; outline: none; }
 
+  /* ================= circle cursor (v1.0.6) ================= */
+  /* Translucent ring that follows the finger over the game. It is VISUAL ONLY:
+     Chrome already synthesises mousemove/mousedown/mouseup for touch, and Ruffle
+     listens for those on its canvas, so forwarding synthetic MouseEvents would
+     double-fire the game's click handling. */
+  #cursor {
+    position: absolute; left: -100px; top: -100px; width: 48px; height: 48px;
+    border-radius: 50%; border: 2px solid rgba(255,255,255,.8);
+    background: rgba(255,255,255,.10); pointer-events: none; z-index: 15;
+    box-shadow: 0 0 12px rgba(0,0,0,.55), inset 0 0 10px rgba(255,255,255,.12);
+    opacity: 0; transform: translate(-50%, -50%) scale(.75);
+    transition: opacity .12s ease, transform .07s ease, background .07s ease;
+  }
+  #cursor.on   { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  #cursor.press{ background: rgba(255,255,255,.32); transform: translate(-50%, -50%) scale(.8); }
+
   /* ================= on-screen keyboard pad (revamped) ================= */
   #pad { position: absolute; inset: 0; pointer-events: none; z-index: 20; }
   .btn {
@@ -71,11 +87,12 @@
 
   #padToggle { right: 18px; bottom: 170px; width: 40px; height: 30px; font-size: 10px; }
 
+  /* status line: NO auto-hide (v1.0.6) — it stays until something replaces it */
   #status {
     position: absolute; left: 50%; top: 8px; transform: translateX(-50%);
     color: #fff; background: rgba(0,0,0,.55); border-radius: 10px;
     padding: 5px 10px; font: 12px/1.2 system-ui, sans-serif; z-index: 30;
-    max-width: 90%; text-align: center; transition: opacity .4s;
+    max-width: 90%; text-align: center;
   }
 
   /* small phones: slightly tighter pad */
@@ -93,6 +110,7 @@
 <body>
 
 <div id="stage"></div>
+<div id="cursor"></div>
 
 <div id="pad">
   <!-- d-pad: arrows 37/38/39/40 -->
@@ -140,15 +158,15 @@
   var statusEl = document.getElementById("status");
   var player = null;
 
-  function say(msg, keep) {
+  // v1.0.6: no auto-hide. The line stays on screen until another message replaces it.
+  function say(msg) {
     statusEl.textContent = msg;
     statusEl.style.opacity = "1";
-    if (!keep) setTimeout(function () { statusEl.style.opacity = "0"; }, 3500);
   }
 
   function start() {
     if (!window.RufflePlayer || !window.RufflePlayer.newest) {
-      say("error: ruffle.js failed to initialise", true);
+      say("error: ruffle.js failed to initialise");
       return;
     }
     try {
@@ -160,7 +178,7 @@
       document.getElementById("stage").appendChild(player);
 
       player.addEventListener("loadeddata", function () { say("loaded \u2013 press A / tap START"); });
-      player.addEventListener("error", function (e) { say("player error: " + (e && e.detail ? e.detail : "unknown"), true); });
+      player.addEventListener("error", function (e) { say("player error: " + (e && e.detail ? e.detail : "unknown")); });
 
       // Keep the keyboard focus on the player element.
       var focusPlayer = function () { try { player.focus(); } catch (e) {} };
@@ -172,12 +190,12 @@
         focusPlayer();
         try { if (player.play) player.play(); } catch (e) {}
       }).catch(function (err) {
-        say("load failed: " + err, true);
+        say("load failed: " + err);
       });
 
       focusPlayer();
     } catch (e) {
-      say("error: " + e, true);
+      say("error: " + e);
     }
   }
 
@@ -208,51 +226,88 @@
     player.dispatchEvent(ev);
   }
 
-  // Per-pointer tracking so d-pad + jump can be held at the same time on a real
-  // multi-touch screen; each pointer id owns at most one key.
+  /*
+    v1.0.6 STUCK-KEY FIX: pointers are tracked at the WINDOW level, not per button.
+    pointerup/pointercancel bubble to window even when the finger slides off the
+    button (and even when setPointerCapture fails), so the key can never stay held.
+    Each pointer id owns at most one key, so d-pad + jump still work simultaneously.
+  */
   var held = {}; // pointerId -> {key, btn}
 
-  function press(btn, e) {
+  function press(btn, pid) {
     var key = btn.getAttribute("data-key");
-    if (!key || held[e.pointerId]) return;
-    held[e.pointerId] = { key: key, btn: btn };
+    if (!key || held[pid]) return;
+    held[pid] = { key: key, btn: btn };
     btn.classList.add("active");
-    if (btn.setPointerCapture) { try { btn.setPointerCapture(e.pointerId); } catch (err) {} }
-    if (navigator.vibrate) { try { navigator.vibrate(12); } catch (err) {} }
+    if (btn.setPointerCapture) { try { btn.setPointerCapture(pid); } catch (e) {} }
+    if (navigator.vibrate) { try { navigator.vibrate(12); } catch (e) {} }
     sendKey(key, "keydown");
   }
 
-  function release(btn, e) {
-    var key = btn.getAttribute("data-key");
-    if (!key) return;
-    var h = held[e.pointerId];
-    if (!h || h.key !== key) return;
-    delete held[e.pointerId];
-    btn.classList.remove("active");
-    if (btn.releasePointerCapture) { try { btn.releasePointerCapture(e.pointerId); } catch (err) {} }
-    sendKey(key, "keyup");
+  function releasePointer(pid) {
+    var h = held[pid];
+    if (!h) return;
+    delete held[pid];
+    if (h.btn) h.btn.classList.remove("active");
+    if (h.btn && h.btn.releasePointerCapture) { try { h.btn.releasePointerCapture(pid); } catch (e) {} }
+    sendKey(h.key, "keyup");
   }
 
   function releaseAll() {
     for (var pid in held) {
-      if (held.hasOwnProperty(pid)) sendKey(held[pid].key, "keyup");
+      if (held.hasOwnProperty(pid)) {
+        var h = held[pid];
+        if (h.btn) h.btn.classList.remove("active");
+        sendKey(h.key, "keyup");
+      }
     }
     held = {};
     var act = document.querySelectorAll(".btn.active, .dbtn.active");
     for (var i = 0; i < act.length; i++) act[i].classList.remove("active");
   }
 
-  var buttons = document.querySelectorAll(".btn[data-key], .dbtn[data-key]");
-  Array.prototype.forEach.call(buttons, function (btn) {
-    btn.addEventListener("pointerdown",  function (e) { e.preventDefault(); press(btn, e); });
-    btn.addEventListener("pointerup",    function (e) { e.preventDefault(); release(btn, e); });
-    btn.addEventListener("pointercancel", function (e) { release(btn, e); });
-    btn.addEventListener("contextmenu", function (e) { e.preventDefault(); });
-  });
+  window.addEventListener("pointerdown", function (e) {
+    var t = e.target;
+    var btn = (t && t.closest) ? t.closest("[data-key]") : null;
+    if (btn) {
+      e.preventDefault();            // no scrolling / zoom / text selection
+      press(btn, e.pointerId);
+    }
+  }, { passive: false });
+  window.addEventListener("pointerup", function (e) { releasePointer(e.pointerId); });
+  window.addEventListener("pointercancel", function (e) { releasePointer(e.pointerId); });
   window.addEventListener("blur", releaseAll);
   document.addEventListener("visibilitychange", function () { if (document.hidden) releaseAll(); });
 
-  // Show / hide the pad.
+  /* ---------------- circle cursor (visual) ---------------- */
+  // Shown while a finger is on the game area; it does NOT interfere with the pad,
+  // and Ruffle still receives the browser's own synthesised mouse events.
+  var cursor = document.getElementById("cursor");
+  var stage = document.getElementById("stage");
+  var cursorPid = null;
+
+  stage.addEventListener("pointerdown", function (e) {
+    if (e.target && e.target.closest && e.target.closest("[data-key]")) return; // a pad button, not the game
+    cursorPid = e.pointerId;
+    cursor.style.left = e.clientX + "px";
+    cursor.style.top = e.clientY + "px";
+    cursor.classList.add("on", "press");
+  });
+  stage.addEventListener("pointermove", function (e) {
+    if (cursorPid === null || e.pointerId !== cursorPid) return;
+    cursor.style.left = e.clientX + "px";
+    cursor.style.top = e.clientY + "px";
+  });
+  function cursorRelease(e) {
+    if (e.pointerId !== cursorPid) return;
+    cursorPid = null;
+    cursor.classList.remove("press", "on");
+  }
+  stage.addEventListener("pointerup", cursorRelease);
+  stage.addEventListener("pointercancel", cursorRelease);
+  stage.addEventListener("pointerleave", function (e) { if (e.pointerId === cursorPid) cursorRelease(e); });
+
+  /* ---------------- pad visibility ---------------- */
   var pad = document.getElementById("pad");
   document.getElementById("padToggle").addEventListener("click", function () {
     var hidden = pad.style.display === "none";
@@ -261,7 +316,7 @@
   });
 
   // Double-tap on the player toggles the pad too (useful with a real keyboard).
-  document.getElementById("stage").addEventListener("dblclick", function () {
+  stage.addEventListener("dblclick", function () {
     pad.style.display = pad.style.display === "none" ? "block" : "none";
   });
 })();
