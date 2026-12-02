@@ -17,11 +17,7 @@
   #stage { position: absolute; inset: 0; background: #000; }
   ruffle-player { display: block; width: 100%; height: 100%; outline: none; }
 
-  /* ================= circle cursor (v1.0.6) ================= */
-  /* Translucent ring that follows the finger over the game. It is VISUAL ONLY:
-     Chrome already synthesises mousemove/mousedown/mouseup for touch, and Ruffle
-     listens for those on its canvas, so forwarding synthetic MouseEvents would
-     double-fire the game's click handling. */
+  /* ================= circle cursor (visual only) ================= */
   #cursor {
     position: absolute; left: -100px; top: -100px; width: 48px; height: 48px;
     border-radius: 50%; border: 2px solid rgba(255,255,255,.8);
@@ -33,7 +29,39 @@
   #cursor.on   { opacity: 1; transform: translate(-50%, -50%) scale(1); }
   #cursor.press{ background: rgba(255,255,255,.32); transform: translate(-50%, -50%) scale(.8); }
 
-  /* ================= on-screen keyboard pad (revamped) ================= */
+  /* ================= floating analog stick (v1.0.7) ================= */
+  /* Touch anywhere in the left zone and the stick materialises under your
+     thumb, exactly where you touched — no hunting for a fixed d-pad. */
+  #stickzone {
+    position: absolute; left: 0; top: 0; bottom: 0; width: 46%;
+    pointer-events: auto; touch-action: none; z-index: 10;
+  }
+  #stickRing {
+    position: absolute; width: 132px; height: 132px; border-radius: 50%;
+    left: -200px; top: -200px; transform: translate(-50%, -50%);
+    border: 2px solid rgba(255,255,255,.30);
+    background: radial-gradient(circle at 50% 50%,
+      rgba(255,255,255,.10) 0%, rgba(255,255,255,.05) 58%, rgba(255,255,255,0) 72%);
+    box-shadow: inset 0 0 18px rgba(0,0,0,.35), 0 0 10px rgba(0,0,0,.35);
+    opacity: 0; transition: opacity .12s ease; pointer-events: none;
+  }
+  #stickRing::after {           /* neutral centre mark */
+    content: ""; position: absolute; left: 50%; top: 50%; width: 6px; height: 6px;
+    border-radius: 50%; background: rgba(255,255,255,.28); transform: translate(-50%, -50%);
+  }
+  #stickRing.on { opacity: 1; }
+  #stickKnob {
+    position: absolute; width: 62px; height: 62px; border-radius: 50%;
+    left: -200px; top: -200px; transform: translate(-50%, -50%) scale(.9);
+    background: radial-gradient(circle at 35% 30%,
+      rgba(255,255,255,.95) 0%, rgba(255,255,255,.62) 55%, rgba(255,255,255,.30) 100%);
+    border: 2px solid rgba(255,255,255,.75);
+    box-shadow: 0 3px 10px rgba(0,0,0,.5), inset 0 0 8px rgba(255,255,255,.25);
+    opacity: 0; transition: opacity .1s ease, transform .07s ease; pointer-events: none;
+  }
+  #stickKnob.on { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+
+  /* ================= action pad ================= */
   #pad { position: absolute; inset: 0; pointer-events: none; z-index: 20; }
   .btn {
     position: absolute; box-sizing: border-box;
@@ -52,32 +80,6 @@
   .btn.active { background: rgba(255,255,255,.34); border-color: rgba(255,255,255,.8); transform: scale(.94); }
   .btn:active  { background: rgba(255,255,255,.22); }
 
-  /* ---- d-pad: one rounded plate, four arms, inert hub ---- */
-  #dpad {
-    position: absolute; left: 18px; bottom: 84px; width: 150px; height: 150px;
-    border-radius: 28px; background: rgba(255,255,255,.05);
-    border: 2px solid rgba(255,255,255,.18);
-    pointer-events: auto; touch-action: none;
-  }
-  .dbtn {
-    position: absolute; box-sizing: border-box;
-    display: flex; align-items: center; justify-content: center;
-    color: rgba(255,255,255,.85); font-size: 26px;
-    background: rgba(255,255,255,.08); border: 2px solid rgba(255,255,255,.22);
-    touch-action: none; transition: transform .05s ease, background .05s ease;
-  }
-  .dbtn.active { background: rgba(255,255,255,.34); border-color: rgba(255,255,255,.8); transform: scale(.94); }
-  #dLeft  { left: 0;   top: 50px;  width: 50px; height: 50px; border-radius: 16px 0 0 16px; }
-  #dRight { right: 0;  top: 50px;  width: 50px; height: 50px; border-radius: 0 16px 16px 0; }
-  #dUp    { left: 50px;  top: 0;    width: 50px; height: 50px; border-radius: 16px 16px 0 0; }
-  #dDown  { left: 50px;  bottom: 0; width: 50px; height: 50px; border-radius: 0 0 16px 16px; }
-  #dHub {
-    position: absolute; left: 50px; top: 50px; width: 50px; height: 50px;
-    border-radius: 12px; background: rgba(255,255,255,.07);
-    border: 2px solid rgba(255,255,255,.14);
-  }
-
-  /* ---- action cluster ---- */
   #bJump { right: 22px;  bottom: 74px;  width: 86px; height: 86px; font-size: 17px; }
   #bSpin { right: 116px; bottom: 84px;  width: 62px; height: 62px; }
   #bFludd{ right: 40px;  bottom: 16px;  width: 62px; height: 62px; }
@@ -87,7 +89,7 @@
 
   #padToggle { right: 18px; bottom: 170px; width: 40px; height: 30px; font-size: 10px; }
 
-  /* status line: NO auto-hide (v1.0.6) — it stays until something replaces it */
+  /* status line: NO auto-hide — it stays until something replaces it */
   #status {
     position: absolute; left: 50%; top: 8px; transform: translateX(-50%);
     color: #fff; background: rgba(0,0,0,.55); border-radius: 10px;
@@ -95,12 +97,9 @@
     max-width: 90%; text-align: center;
   }
 
-  /* small phones: slightly tighter pad */
+  /* small phones: slightly tighter stick + cluster */
   @media (max-width: 620px) {
-    #dpad { left: 12px; bottom: 60px; width: 128px; height: 128px; }
-    #dLeft, #dRight { top: 39px; width: 42px; height: 42px; }
-    #dUp, #dDown { left: 39px; width: 42px; height: 42px; }
-    #dHub { left: 39px; top: 39px; width: 42px; height: 42px; }
+    #stickRing, #stickKnob { }
     #bJump { width: 74px; height: 74px; bottom: 62px; right: 14px; }
     #bSpin { width: 54px; height: 54px; right: 96px; bottom: 70px; }
     #bFludd{ width: 54px; height: 54px; right: 30px; bottom: 12px; }
@@ -112,16 +111,12 @@
 <div id="stage"></div>
 <div id="cursor"></div>
 
-<div id="pad">
-  <!-- d-pad: arrows 37/38/39/40 -->
-  <div id="dpad">
-    <div class="dbtn" id="dLeft"  data-key="ArrowLeft">&#9664;</div>
-    <div class="dbtn" id="dRight" data-key="ArrowRight">&#9654;</div>
-    <div class="dbtn" id="dUp"    data-key="ArrowUp">&#9650;</div>
-    <div class="dbtn" id="dDown"  data-key="ArrowDown">&#9660;</div>
-    <div id="dHub"></div>
-  </div>
+<div id="stickzone">
+  <div id="stickRing"></div>
+  <div id="stickKnob"></div>
+</div>
 
+<div id="pad">
   <!-- action cluster: A = jump (C), B = spin (X), C = FLUDD (Z) -->
   <div class="btn" id="bJump"  data-key="c">A<small>JUMP · C</small></div>
   <div class="btn" id="bSpin"  data-key="x">B<small>SPIN · X</small></div>
@@ -158,7 +153,7 @@
   var statusEl = document.getElementById("status");
   var player = null;
 
-  // v1.0.6: no auto-hide. The line stays on screen until another message replaces it.
+  // v1.0.6+: no auto-hide. The line stays on screen until another message replaces it.
   function say(msg) {
     statusEl.textContent = msg;
     statusEl.style.opacity = "1";
@@ -206,7 +201,7 @@
     start();
   }
 
-  /* ---------------- revamped on-screen pad ---------------- */
+  /* ---------------- key plumbing ---------------- */
   // Ruffle expects KeyboardEvents on the player element (that is exactly what its own
   // virtual keyboard does), with `key` naming the virtual key. Flash virtual key codes:
   // arrows 37/38/39/40, C=67, X=88, Z=90, P=80, Space=32, Shift=16.
@@ -227,10 +222,8 @@
   }
 
   /*
-    v1.0.6 STUCK-KEY FIX: pointers are tracked at the WINDOW level, not per button.
-    pointerup/pointercancel bubble to window even when the finger slides off the
-    button (and even when setPointerCapture fails), so the key can never stay held.
-    Each pointer id owns at most one key, so d-pad + jump still work simultaneously.
+    STUCK-KEY SAFETY (v1.0.6, kept): button pointers are tracked at the WINDOW level,
+    so pointerup/pointercancel bubble here even when a finger slides off the button.
   */
   var held = {}; // pointerId -> {key, btn}
 
@@ -253,6 +246,99 @@
     sendKey(h.key, "keyup");
   }
 
+  window.addEventListener("pointerdown", function (e) {
+    var t = e.target;
+    var btn = (t && t.closest) ? t.closest("[data-key]") : null;
+    if (btn) { e.preventDefault(); press(btn, e.pointerId); }
+  }, { passive: false });
+  window.addEventListener("pointerup", function (e) { releasePointer(e.pointerId); });
+  window.addEventListener("pointercancel", function (e) { releasePointer(e.pointerId); });
+
+  /* ---------------- floating analog stick ---------------- */
+  // Flash games of this era read the KEYBOARD, so "analog" movement is expressed as
+  // 8-way digital keys; what makes it feel native is the stick itself: it appears
+  // under your thumb, the knob tracks your finger 1:1 with a radius clamp, a
+  // dead zone stops drift, and diagonal pushes hold two arrows at once.
+  var zone   = document.getElementById("stickzone");
+  var ring   = document.getElementById("stickRing");
+  var knob   = document.getElementById("stickKnob");
+  var TRAVEL = 56;    // px the knob can leave the anchor
+  var DEAD   = 24;    // px dead zone (no direction below this)
+  var AXIS   = 0.22;  // normalised axis threshold for diagonal blending
+  var stick  = { pid: null, ax: 0, ay: 0, keys: {} }; // keys = arrows currently held
+
+  var ARROW = { left: "ArrowLeft", right: "ArrowRight", up: "ArrowUp", down: "ArrowDown" };
+
+  function applyStickKeys(want) {
+    for (var dir in ARROW) {
+      if (!ARROW.hasOwnProperty(dir)) continue;
+      var should = !!want[dir];
+      if (should && !stick.keys[dir]) {
+        stick.keys[dir] = true;
+        sendKey(ARROW[dir], "keydown");
+      } else if (!should && stick.keys[dir]) {
+        stick.keys[dir] = false;
+        sendKey(ARROW[dir], "keyup");
+      }
+    }
+  }
+
+  function stickStart(e) {
+    if (stick.pid !== null) return;                 // one stick at a time
+    var r = zone.getBoundingClientRect();
+    var ax = e.clientX - r.left, ay = e.clientY - r.top;
+    stick.pid = e.pointerId;
+    stick.ax = ax; stick.ay = ay;
+    ring.style.left = ax + "px"; ring.style.top = ay + "px";
+    knob.style.left = ax + "px"; knob.style.top  = ay + "px";
+    ring.classList.add("on"); knob.classList.add("on");
+    stickUpdate(e.clientX, e.clientY);
+  }
+
+  function stickUpdate(clientX, clientY) {
+    if (stick.pid === null) return;
+    var r = zone.getBoundingClientRect();
+    var dx = (clientX - r.left) - stick.ax;
+    var dy = (clientY - r.top)  - stick.ay;
+    var mag = Math.sqrt(dx * dx + dy * dy);
+    if (mag > TRAVEL) {                                // clamp the knob to the ring
+      dx = dx * TRAVEL / mag;
+      dy = dy * TRAVEL / mag;
+    }
+    knob.style.left = (stick.ax + dx) + "px";
+    knob.style.top  = (stick.ay + dy) + "px";
+    var want = { left: false, right: false, up: false, down: false };
+    if (mag >= DEAD) {
+      var nx = dx / TRAVEL, ny = dy / TRAVEL;
+      if (nx < -AXIS) want.left = true; else if (nx > AXIS) want.right = true;
+      if (ny < -AXIS) want.up = true;   else if (ny > AXIS) want.down = true;
+    }
+    applyStickKeys(want);
+  }
+
+  function stickEnd() {
+    if (stick.pid === null) return;
+    stick.pid = null;
+    applyStickKeys({ left: false, right: false, up: false, down: false });
+    ring.classList.remove("on"); knob.classList.remove("on");
+  }
+
+  zone.addEventListener("pointerdown", function (e) {
+    e.preventDefault();
+    stickStart(e);
+  }, { passive: false });
+
+  window.addEventListener("pointermove", function (e) {
+    if (e.pointerId === stick.pid) stickUpdate(e.clientX, e.clientY);
+  }, { passive: true });
+
+  window.addEventListener("pointerup", function (e) {
+    if (e.pointerId === stick.pid) stickEnd();
+  });
+  window.addEventListener("pointercancel", function (e) {
+    if (e.pointerId === stick.pid) stickEnd();
+  });
+
   function releaseAll() {
     for (var pid in held) {
       if (held.hasOwnProperty(pid)) {
@@ -262,32 +348,20 @@
       }
     }
     held = {};
-    var act = document.querySelectorAll(".btn.active, .dbtn.active");
+    var act = document.querySelectorAll(".btn.active");
     for (var i = 0; i < act.length; i++) act[i].classList.remove("active");
+    stickEnd();
   }
-
-  window.addEventListener("pointerdown", function (e) {
-    var t = e.target;
-    var btn = (t && t.closest) ? t.closest("[data-key]") : null;
-    if (btn) {
-      e.preventDefault();            // no scrolling / zoom / text selection
-      press(btn, e.pointerId);
-    }
-  }, { passive: false });
-  window.addEventListener("pointerup", function (e) { releasePointer(e.pointerId); });
-  window.addEventListener("pointercancel", function (e) { releasePointer(e.pointerId); });
   window.addEventListener("blur", releaseAll);
   document.addEventListener("visibilitychange", function () { if (document.hidden) releaseAll(); });
 
-  /* ---------------- circle cursor (visual) ---------------- */
-  // Shown while a finger is on the game area; it does NOT interfere with the pad,
-  // and Ruffle still receives the browser's own synthesised mouse events.
+  /* ---------------- circle cursor (visual only) ---------------- */
   var cursor = document.getElementById("cursor");
   var stage = document.getElementById("stage");
   var cursorPid = null;
 
   stage.addEventListener("pointerdown", function (e) {
-    if (e.target && e.target.closest && e.target.closest("[data-key]")) return; // a pad button, not the game
+    if (e.target && e.target.closest && e.target.closest("[data-key], #stickzone")) return;
     cursorPid = e.pointerId;
     cursor.style.left = e.clientX + "px";
     cursor.style.top = e.clientY + "px";
@@ -305,7 +379,6 @@
   }
   stage.addEventListener("pointerup", cursorRelease);
   stage.addEventListener("pointercancel", cursorRelease);
-  stage.addEventListener("pointerleave", function (e) { if (e.pointerId === cursorPid) cursorRelease(e); });
 
   /* ---------------- pad visibility ---------------- */
   var pad = document.getElementById("pad");

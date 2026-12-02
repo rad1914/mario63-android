@@ -1,0 +1,25 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>stick visual proof</title>
+<body style="margin:0;background:#000">
+<iframe id="f" src="/index.html" style="width:100%;height:100vh;border:0"></iframe>
+<script>
+window.addEventListener('load', function () {
+  setTimeout(function () {
+    var f = document.getElementById('f').contentWindow;
+    var d = f.document;
+    var zone = d.getElementById('stickzone');
+    // anchor the stick low-left and hold it up-right so it is visible in a screenshot
+    function fire(el, type, pid, x, y) {
+      el.dispatchEvent(new f.PointerEvent(type, {
+        pointerId: pid, bubbles: true, cancelable: true, composed: true, clientX: x, clientY: y
+      }));
+    }
+    fire(zone, "pointerdown", 51, 150, 390);
+    fire(zone, 'pointermove', 51, 196, 560);   // up + right diagonal, knob clamped inside the ring
+    var pid = 51;
+    // keep holding: re-fire pointermove periodically so the state never resets
+    setInterval(function () { fire(zone, "pointermove", pid, 196, 330); }, 500);
+  }, 5000);
+});
+</script>

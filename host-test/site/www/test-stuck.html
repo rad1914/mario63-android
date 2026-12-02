@@ -1,6 +1,6 @@
 <!doctype html>
 <meta charset="utf-8">
-<title>stuck-key + multitouch regression test</title>
+<title>stuck-key + multitouch + analog stick regression test</title>
 <body style="background:#111;color:#0f0;font:13px monospace">
 <pre id="out"></pre>
 <iframe id="f" src="/index.html" style="width:800px;height:480px"></iframe>
@@ -9,58 +9,106 @@ var out = [];
 function log(s) { out.push(s); document.getElementById('out').textContent = out.join('\n'); console.log('STUCKTEST ' + s); }
 
 window.addEventListener('load', function () {
-  // give the iframe's scripts (and ruffle bootstrap) a moment; pad JS runs at DOMContentLoaded
   setTimeout(function () {
     var f = document.getElementById('f').contentWindow;
     var d = f.document;
     var jump = d.getElementById('bJump');
-    var left = d.getElementById('dLeft');
+    var left = d.getElementById('dLeft');           // may be null in v1.0.7 (d-pad removed)
+    var zone = d.getElementById('stickzone');
+    var knob = d.getElementById('stickKnob');
+    var ring = d.getElementById('stickRing');
     var stage = d.getElementById('stage');
 
     function fire(el, type, pid, x, y) {
       el.dispatchEvent(new f.PointerEvent(type, {
         pointerId: pid, bubbles: true, cancelable: true, composed: true,
-        clientX: x || 700, clientY: y || 400
+        clientX: x, clientY: y
       }));
     }
-    var active = function (el) { return el.classList.contains('active'); };
+    var active = function (el) { return el && el.classList.contains('active'); };
+    var on = function (el) { return el && el.classList.contains('on'); };
     var state = function (el) { return active(el) ? 'HELD' : 'released'; };
 
-    // 1) normal press/release on the button itself
+    // key recorder on the ruffle player element (same origin)
+    var pl = d.querySelector('ruffle-player');
+    var keys = [];
+    function keyState() {
+      var down = {};
+      for (var i = 0; i < keys.length; i++) {
+        if (keys[i].type === 'keydown') down[keys[i].key] = true;
+        if (keys[i].type === 'keyup') delete down[keys[i].key];
+      }
+      return Object.keys(down).sort().join('+') || '(none)';
+    }
+    if (pl) {
+      pl.addEventListener('keydown', function (e) { keys.push({ type: 'keydown', key: e.key }); });
+      pl.addEventListener('keyup',   function (e) { keys.push({ type: 'keyup',   key: e.key }); });
+    }
+
+    /* ---------- part 1: action buttons (stuck-key regressions) ---------- */
     fire(jump, 'pointerdown', 7);
     log('1 down on A      : ' + state(jump));
     fire(jump, 'pointerup', 7);
     log('1 up on A        : ' + state(jump));
 
-    // 2) THE STUCK CASE: press on A, slide off, release over the stage
     fire(jump, 'pointerdown', 9);
     log('2 down on A      : ' + state(jump));
-    fire(stage, 'pointerup', 9);           // finger left the button, up elsewhere
+    fire(stage, 'pointerup', 9);                    // finger slid off the button
     log('2 up on stage    : ' + state(jump) + '   <- must be released');
 
-    // 3) cancel case (system steals the gesture)
     fire(jump, 'pointerdown', 11);
     log('3 down on A      : ' + state(jump));
-    fire(d.body, 'pointercancel', 11);
+    fire(d.body, 'pointercancel', 11);             // system stole the gesture
     log('3 cancel on body : ' + state(jump) + '   <- must be released');
 
-    // 4) multi-touch: A held, then dpad pressed and released -> A must survive
-    fire(jump, 'pointerdown', 21);
-    fire(left, 'pointerdown', 22);
-    log('4 A + dLeft held : ' + state(jump) + ' / ' + state(left));
-    fire(left, 'pointerup', 22);
-    log('4 dLeft released : ' + state(jump) + ' / ' + state(left) + '   <- A must stay HELD');
-    fire(jump, 'pointerup', 21);
-    log('4 A released     : ' + state(jump) + ' / ' + state(left));
+    if (left) {
+      fire(jump, 'pointerdown', 21);
+      fire(left, 'pointerdown', 22);
+      log('4 A + dLeft      : ' + state(jump) + ' / ' + state(left));
+      fire(left, 'pointerup', 22);
+      log('4 dLeft released : ' + state(jump) + ' / ' + state(left) + '   <- A must stay HELD');
+      fire(jump, 'pointerup', 21);
+      log('4 A released     : ' + state(jump) + ' / ' + state(left));
+    }
 
-    // 5) same pointer reused for a second press (browser id churn)
-    fire(jump, 'pointerdown', 21);
-    fire(jump, 'pointerup', 21);
-    fire(left, 'pointerdown', 21);
-    log('5 pid reuse      : ' + state(jump) + ' / ' + state(left));
-    fire(left, 'pointerup', 21);
+    /* ---------- part 2: floating analog stick ---------- */
+    log('--- stick ---');
+    if (!pl) { log('SKIP stick: no ruffle player element yet'); log('DONE'); return; }
+
+    // anchor the stick at (200,400) inside its zone (zone starts at 0,0)
+    fire(zone, 'pointerdown', 31, 200, 400);
+    log('S1 anchored      : ring=' + (on(ring) ? 'on' : 'off') + ' knob@' + knob.style.left + ',' + knob.style.top);
+    fire(zone, 'pointermove', 31, 260, 400);        // 60px right
+    log('S2 full right    : keys=' + keyState() + ' knob@' + knob.style.left + ',' + knob.style.top);
+    fire(zone, 'pointermove', 31, 250, 445);        // right + down (diagonal)
+    log('S3 diagonal      : keys=' + keyState());
+    fire(zone, 'pointermove', 31, 200, 400);        // back to centre -> all released
+    log('S4 centre        : keys=' + keyState());
+    fire(zone, 'pointermove', 31, 214, 398);        // inside dead zone
+    log('S5 dead zone     : keys=' + keyState());
+    fire(zone, 'pointermove', 31, 200, 340);        // full up
+    log('S6 full up       : keys=' + keyState());
+    // THE STUCK STICK CASE: keys held, finger lifts OFF the zone (over the game)
+    fire(stage, 'pointerup', 31);
+    log('S7 up off zone   : keys=' + keyState() + '   <- must be (none)');
+
+    // a second full cycle to be sure nothing lingered
+    fire(zone, 'pointerdown', 32, 100, 200);
+    fire(zone, 'pointermove', 32, 100, 260);
+    log('S8 full down     : keys=' + keyState());
+    fire(d.body, 'pointercancel', 32);             // cancel on a different element
+    log('S9 cancel off    : keys=' + keyState() + '   <- must be (none)');
+
+    /* ---------- part 3: opposites never combine ---------- */
+    fire(zone, 'pointerdown', 41, 300, 100);
+    fire(zone, 'pointermove', 41, 360, 140);        // right+down
+    var c1 = keyState();
+    fire(zone, 'pointermove', 41, 240, 60);         // left+up
+    var c2 = keyState();
+    log('S10 no-opposites : ' + c1 + ' / ' + c2);
+    fire(zone, 'pointerup', 41);
 
     log('DONE');
-  }, 1500);
+  }, 4000);
 });
 </script>
