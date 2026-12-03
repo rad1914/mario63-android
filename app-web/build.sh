@@ -48,7 +48,7 @@ echo "== 3. aapt2 link (manifest + resources + ASSETS -> base.apk)"
   -I "$JAR" \
   --java "$BUILD/gen" \
   --min-sdk-version 21 --target-sdk-version 34 \
-  --version-code 110 --version-name 1.0.10 \
+  --version-code 111 --version-name 1.0.11 \
   -A "$APP/assets" \
   "$BUILD/compiled/res.zip"
 

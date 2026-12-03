@@ -1,0 +1,25 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>save persistence across launches</title>
+<body style="background:#111;color:#0f0;font:13px monospace">
+<pre id="out"></pre>
+<script>
+var K = 'sm63-persist-test';
+function log(s) { document.getElementById('out').textContent = s; console.log('PERSIST ' + s); }
+window.addEventListener('load', function () {
+  setTimeout(function () {
+    var prev = null;
+    try { prev = localStorage.getItem(K); } catch (e) {}
+    if (prev) {
+      log('FOUND from a previous launch: ' + prev + '  => save survives app restarts');
+    } else {
+      var v = 'run-' + Date.now();
+      try { localStorage.setItem(K, v); } catch (e) {}
+      log('written fresh: ' + v + ' (next launch should FOUND it)');
+    }
+    var keys = [];
+    try { for (var i = 0; i < localStorage.length; i++) keys.push(localStorage.key(i)); } catch (e) {}
+    log('localStorage keys now: ' + (keys.length ? keys.slice(0, 8).join(', ') : '(empty)'));
+  }, 500);
+});
+</script>

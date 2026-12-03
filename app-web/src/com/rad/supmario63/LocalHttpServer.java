@@ -8,6 +8,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.InetAddress;
+import java.net.InetSocketAddress;
 import java.net.ServerSocket;
 import java.net.Socket;
 import java.nio.charset.StandardCharsets;
@@ -30,6 +31,12 @@ final class LocalHttpServer {
 
     private static final String TAG = "SM63Http";
     private static final String ROOT = "www/";
+    /**
+     * FIXED port. Ruffle stores the game's SharedObject saves in localStorage, keyed by
+     * the page origin. A random port every launch would change the origin and orphan
+     * every save, so the port must be stable: 8765 first, then a short fallback range.
+     */
+    private static final int[] PORTS = { 8765, 8766, 8767, 8768, 8769, 8770, 8771, 8772 };
 
     private final AssetManager assets;
     private final ExecutorService pool = Executors.newCachedThreadPool();
@@ -41,11 +48,22 @@ final class LocalHttpServer {
     }
 
     void start() throws IOException {
-        socket = new ServerSocket(0, 32, InetAddress.getByName("127.0.0.1"));
-        socket.setReuseAddress(true);
+        IOException last = null;
+        for (int p : PORTS) {
+            try {
+                ServerSocket s = new ServerSocket();
+                s.setReuseAddress(true);
+                s.bind(new InetSocketAddress(InetAddress.getByName("127.0.0.1"), p), 32);
+                socket = s;
+                break;
+            } catch (IOException e) {
+                last = e; // port taken on this device; try the next one
+            }
+        }
+        if (socket == null) throw last != null ? last : new IOException("no free port");
         running = true;
         pool.execute(this::acceptLoop);
-        Log.i(TAG, "serving http://127.0.0.1:" + socket.getLocalPort() + "/index.html");
+        Log.i(TAG, "serving http://127.0.0.1:" + socket.getLocalPort() + "/index.html (fixed port)");
     }
 
     int port() {

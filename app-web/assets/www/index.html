@@ -186,7 +186,46 @@
     statusEl.style.opacity = "1";
   }
 
+  /* ---------------- save state ---------------- */
+  // The game saves its progress (file slots, records) into a Flash SharedObject, which
+  // Ruffle keeps in this origin's localStorage. Two layers protect it:
+  //   1. the app's fixed port keeps the origin (and therefore the localStorage key)
+  //      identical on every launch, so the primary save survives restarts;
+  //   2. window.sm63Snapshot / sm63Restore mirror that localStorage through the app's
+  //      SaveBridge into the app's private storage, and put it back before the game runs.
+  function sm63Snapshot() {
+    try {
+      var o = {};
+      for (var i = 0; i < localStorage.length; i++) {
+        var k = localStorage.key(i);
+        o[k] = localStorage.getItem(k);
+      }
+      if (window.SaveBridge) { window.SaveBridge.save(JSON.stringify(o)); }
+    } catch (e) {}
+  }
+
+  function sm63Restore() {
+    var json = "";
+    try { if (window.SaveBridge) { json = window.SaveBridge.backup() || ""; } } catch (e) { json = ""; }
+    if (!json) return 0;
+    var n = 0;
+    try {
+      var o = JSON.parse(json);
+      for (var k in o) {
+        if (Object.prototype.hasOwnProperty.call(o, k)) {
+          localStorage.setItem(k, o[k]);
+          n++;
+        }
+      }
+    } catch (e) {}
+    return n;
+  }
+  window.sm63Snapshot = sm63Snapshot;
+  window.sm63Restore = sm63Restore;
+
   function start() {
+    var restored = sm63Restore();
+    if (restored > 0) say("save restored (" + restored + " entries) \u2013 loading\u2026");
     if (!window.RufflePlayer || !window.RufflePlayer.newest) {
       say("error: ruffle.js failed to initialise");
       return;
@@ -448,6 +487,11 @@
   stage.addEventListener("dblclick", function () {
     setPadVisible(!padVisible);
   });
+
+  // Keep the private-storage save mirror fresh: on a slow cadence and whenever the app
+  // is backgrounded (MainActivity also forces a snapshot in onPause).
+  setInterval(sm63Snapshot, 8000);
+  document.addEventListener("visibilitychange", function () { if (document.hidden) sm63Snapshot(); });
 })();
 </script>
 </body>

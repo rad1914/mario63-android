@@ -1,0 +1,62 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>save-state regression test</title>
+<body style="background:#111;color:#0f0;font:13px monospace">
+<pre id="out"></pre>
+<iframe id="f" src="/index.html" style="width:800px;height:480px"></iframe>
+<script>
+var out = [];
+function log(s) { out.push(s); document.getElementById('out').textContent = out.join('\n'); console.log('SAVETEST ' + s); }
+
+window.addEventListener('load', function () {
+  setTimeout(function () {
+    var f = document.getElementById('f');
+    var iw = f.contentWindow;
+    var d = iw.document;
+
+    // stub the Android-only SaveBridge inside the page (same origin)
+    var mirror = null;
+    iw.SaveBridge = {
+      save: function (json) { mirror = json; },
+      backup: function () { return mirror; }
+    };
+
+    log('origin: ' + iw.location.href);
+
+    /* ---- 1) snapshot: page localStorage -> bridge mirror ---- */
+    iw.localStorage.setItem('sm63-test-key', 'vivo');
+    iw.localStorage.setItem('sm63-test-2', 'otro');
+    iw.sm63Snapshot();
+    log('S1 snapshot       : ' + (mirror ? mirror.slice(0, 120) : 'NOTHING'));
+    var ok1 = mirror && mirror.indexOf('sm63-test-key') >= 0 && mirror.indexOf('vivo') >= 0;
+
+    /* ---- 2) restore: bridge mirror -> page localStorage ---- */
+    iw.localStorage.clear();
+    log('S2 cleared        : value=' + iw.localStorage.getItem('sm63-test-key'));
+    mirror = '{"sm63-test-key":"revivido"}';     // what the app would hand back
+    var n = iw.sm63Restore();
+    log('S2 restored       : n=' + n + ' value=' + iw.localStorage.getItem('sm63-test-key'));
+    var ok2 = n === 1 && iw.localStorage.getItem('sm63-test-key') === 'revivido';
+
+    /* ---- 3) full round trip ---- */
+    iw.localStorage.clear();
+    iw.localStorage.setItem('k', 'first');
+    iw.sm63Snapshot();
+    var snap = mirror;
+    iw.localStorage.clear();
+    mirror = snap;
+    iw.sm63Restore();
+    log('S3 roundtrip      : ' + (iw.localStorage.getItem('k') === 'first' ? 'OK' : 'BROKEN'));
+    var ok3 = iw.localStorage.getItem('k') === 'first';
+
+    /* ---- 4) bridge absent (first launch, nothing saved) ---- */
+    delete iw.SaveBridge;
+    iw.localStorage.clear();
+    var n2 = iw.sm63Restore();
+    log('S4 no bridge      : restored=' + n2 + ' (must be 0, no crash)');
+    var ok4 = n2 === 0;
+
+    log(ok1 && ok2 && ok3 && ok4 ? 'ALL PASS' : 'FAILURES PRESENT');
+  }, 3500);
+});
+</script>

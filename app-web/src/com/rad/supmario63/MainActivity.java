@@ -99,6 +99,13 @@ public class MainActivity extends Activity {
         });
         web.setWebChromeClient(new WebChromeClient());
 
+        // Save-state bridge: the game stores its progress in a Flash SharedObject, which
+        // Ruffle keeps in the WebView's localStorage (keyed by the page origin — hence the
+        // fixed port). This bridge additionally mirrors that localStorage into the app's
+        // private storage and puts it back on launch, so a cleared WebView cache or an
+        // origin hiccup can never wipe the player's files.
+        web.addJavascriptInterface(new SaveBridge(), "SaveBridge");
+
         setContentView(web);
         enterImmersive();
 
@@ -269,8 +276,53 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onPause() {
-        if (web != null) web.onPause();
+        if (web != null) {
+            web.evaluateJavascript("if (window.sm63Snapshot) window.sm63Snapshot();", null);
+            web.onPause();
+        }
         super.onPause();
+    }
+
+    /**
+     * Reads / writes the mirror of the page's localStorage (a JSON object) in the app's
+     * private storage. Called from the page through the injected "SaveBridge" object.
+     */
+    private final class SaveBridge {
+        private final java.io.File file =
+                new java.io.File(getFilesDir(), "mario63-save.json");
+        private final Object lock = new Object();
+
+        @android.webkit.JavascriptInterface
+        public String backup() {
+            synchronized (lock) {
+                if (!file.exists()) return "";
+                try {
+                    byte[] b = new byte[(int) file.length()];
+                    java.io.InputStream in = new java.io.FileInputStream(file);
+                    int n = in.read(b);
+                    in.close();
+                    return new String(b, 0, Math.max(0, n), java.nio.charset.StandardCharsets.UTF_8);
+                } catch (Exception e) {
+                    Log.w("SM63Boot", "save bridge read failed", e);
+                    return "";
+                }
+            }
+        }
+
+        @android.webkit.JavascriptInterface
+        public void save(String json) {
+            if (json == null || json.length() < 2) return; // "{}" — nothing worth storing
+            synchronized (lock) {
+                try {
+                    java.io.OutputStream out = new java.io.FileOutputStream(file);
+                    out.write(json.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                    out.close();
+                    Log.i("SM63Boot", "save-state mirror written (" + json.length() + " B)");
+                } catch (Exception e) {
+                    Log.w("SM63Boot", "save bridge write failed", e);
+                }
+            }
+        }
     }
 
     @Override
