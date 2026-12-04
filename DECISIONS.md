@@ -128,3 +128,31 @@ code (game polls Flash key codes 37/38/39/40, C=67, X=88, Z=90, P=80, Shift=16).
 Deliverable: `artifacts/super-mario-63-ruffle-web.apk` (1.0.1, `com.rad.supmario63`),
 <https://gofile.io/d/27PIGKOi>. The two AIR APKs of generation 2 are **retained as known-buggy
 reference artifacts** and their gofile links still serve them.
+
+---
+
+## v1.0.12 (2026-12-04) — on-screen control mapping corrected from the game's own AS2
+
+The previous pad's labels were assumptions, not observations. Reading
+`evidence/gen3_ffdec/export/scripts/` settled them:
+
+* **FLUDD spray is the JUMP key.** `KeySPACE()` (C 67 or Space 32) drives every nozzle —
+  hover `frame_4/DoAction.as:133/238/746`, rocket `:664`, turbo `:755/930`. `Z` (90) never
+  sprays; it is dive (`DefineSprite_1120/frame_3:18`), talk/sign (`DefineSprite_1013_CodedSign:8`)
+  and text-skip (`DefineSprite_186:47`, `DefineSprite_648:50`). The pad now labels them
+  accordingly and puts FLUDD next to JUMP, where the game's own key layout puts it.
+* **Shift (16) switches the FLUDD nozzle**, edge-triggered (`KeySHIFT() && canChangeFludd`,
+  `frame_4/DoAction.as:51-59`), so the ⇧ NOZZLE button is a clean tap.
+* **A JUMP also sends ArrowUp (38)** on the user's request: it is the same key the floating
+  stick sends when pushed up, which is the front-flip input at speed
+  (`DefineSprite_1105/frame_1/DoAction.as:175`), the door/look-up input
+  (`DefineSprite_968_MainDoorClip/frame_3:10`) — one thumb, no stick travel. Known cost: in
+  the game's menus the same key also moves the selection up. Recorded as the open trade-off
+  in `reports/PAD-1.0.12.md`; a per-screen guard was deliberately not guessed.
+* **The double-tap-to-hide shortcut was removed**, not fixed: it hid every touch control with
+  no visible affordance, and two quick taps while mashing jump is exactly how players play.
+  The HIDE/SHOW chip (top-left, outside `#pad`/`#stickzone`) is now the only way, and it says
+  what the next tap does.
+* **Packaging note:** `app-web/AndroidManifest.xml` carries `versionCode`/`versionName`;
+  `aapt2 link --version-code/--version-name` does not override a manifest that already
+  declares them (v1.0.11 shipped as 111 because of exactly that). Keep both in sync.

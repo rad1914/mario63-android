@@ -63,7 +63,11 @@
   }
   #stickKnob.on { opacity: 1; transform: translate(-50%, -50%) scale(1); }
 
-  /* ================= action pad ================= */
+  /* ================= action pad (v1.0.12 revamp) =================
+     Arc bottom-right for the right thumb: A JUMP is the biggest button and sits
+     in the corner; FLUDD (the real spray key, C) touches it on its left so the
+     thumb rolls A <-> FLUDD without leaving the cluster. SPIN sits above A,
+     SHIFT (nozzle switch) above FLUDD, USE (Z, talk/read) above that. */
   #pad { position: absolute; inset: var(--safe); pointer-events: none; z-index: 20; }
   .btn {
     position: absolute; box-sizing: border-box;
@@ -82,18 +86,20 @@
   .btn small { display: block; font-weight: 600; font-size: 9px; opacity: .75; margin-top: 1px; }
   .btn.active { background: rgba(255,255,255,.34); border-color: rgba(255,255,255,.8); transform: scale(.94); }
   .btn:active  { background: rgba(255,255,255,.22); }
-  #bJump  { --t: 255,92,104; }
-  #bSpin  { --t: 96,172,255; }
-  #bFludd { --t: 255,208,92; }
-  #bJump, #bSpin, #bFludd { background: rgba(var(--t), .14); border-color: rgba(var(--t), .55); }
-  #bJump.active, #bSpin.active, #bFludd.active { background: rgba(var(--t), .38); border-color: rgb(var(--t)); }
 
-  #bJump { right: 22px;  bottom: 74px;  width: 86px; height: 86px; font-size: 17px; }
-  #bSpin { right: 116px; bottom: 84px;  width: 62px; height: 62px; }
-  #bFludd{ right: 40px;  bottom: 16px;  width: 62px; height: 62px; }
-  #bMenu { right: 22px;  top: 20px;     width: 54px; height: 54px; }
-  #bZoomOut { right: 84px;  top: 20px;  width: 40px; height: 40px; font-size: 18px; }
-  #bZoomIn  { right: 20px;  top: 88px;  width: 40px; height: 40px; font-size: 18px; }
+  /* per-button tint (kept from v1.0.9) + the new arc positions */
+  #bJump  { --t: 255,92,104;  right: 12px;  bottom: 40px;  width: 92px; height: 92px; font-size: 19px; }
+  #bFludd { --t: 255,208,92;  right: 104px; bottom: 44px;  width: 70px; height: 70px; font-size: 12px; }
+  #bSpin  { --t: 96,172,255;  right: 36px;  bottom: 132px; width: 60px; height: 60px; }
+  #bShift { --t: 120,255,200; right: 170px; bottom: 120px; width: 54px; height: 54px; font-size: 17px; }
+  #bUse   { --t: 210,210,220; right: 106px; bottom: 188px; width: 56px; height: 56px; font-size: 12px; }
+  #bJump, #bFludd, #bSpin, #bShift, #bUse { background: rgba(var(--t), .14); border-color: rgba(var(--t), .55); }
+  #bJump.active, #bFludd.active, #bSpin.active, #bShift.active, #bUse.active { background: rgba(var(--t), .38); border-color: rgb(var(--t)); }
+
+  /* utilities: pause + camera zoom, out of the thumb's way */
+  #bMenu    { right: 14px; top: 12px; width: 50px; height: 50px; }
+  #bZoomOut { right: 70px; top: 12px; width: 36px; height: 36px; font-size: 16px; }
+  #bZoomIn  { right: 14px; top: 68px; width: 36px; height: 36px; font-size: 16px; }
 
   /* status line: NO auto-hide — it stays until something replaces it */
   #status {
@@ -104,16 +110,20 @@
     max-width: 90%; text-align: center; pointer-events: none;
   }
 
-  /* ================= pad toggle: hides EVERYTHING touchable (v1.0.8) =================
+  /* ================= pad toggle: hides EVERYTHING touchable (v1.0.12) =================
      The chip lives outside #pad and #stickzone and stays on screen in both states,
-     so it is always the way back. "Hidden" dims it so it can be forgotten. */
+     so it is always the way back. Top-LEFT on purpose: the right half is the
+     player's thumb, and the bottom-right corner now belongs to the action arc.
+     "Hidden" dims it so it can be forgotten. Since v1.0.12 the chip is the ONLY
+     way to hide the pad — the double-tap shortcut was removed (see the JS). */
   #padToggleWrap { position: absolute; inset: var(--safe); pointer-events: none; z-index: 40; }
   #padToggle {
-    position: absolute; right: 18px; bottom: 170px; width: 40px; height: 30px;
+    position: absolute; left: 14px; top: 14px; width: 66px; height: 28px;
     border-radius: 999px; box-sizing: border-box;
     display: flex; align-items: center; justify-content: center;
-    background: rgba(255,255,255,.09); border: 2px solid rgba(255,255,255,.28);
-    color: rgba(255,255,255,.88); font: 700 10px/1 system-ui, sans-serif;
+    background: rgba(0,0,0,.42); border: 1.5px solid rgba(255,255,255,.30);
+    color: rgba(255,255,255,.85); font: 700 10px/1 system-ui, sans-serif;
+    letter-spacing: .06em;
     text-shadow: 0 1px 2px #000; pointer-events: auto; touch-action: none;
     box-shadow: 0 2px 8px rgba(0,0,0,.45);
     transition: opacity .15s ease;
@@ -121,11 +131,17 @@
   #padToggle.off { opacity: .38; }
   #pad.hidden, #stickzone.hidden { display: none; }
 
-  /* small phones: slightly tighter stick + cluster */
+  /* small phones: slightly tighter arc */
   @media (max-width: 620px) {
-    #bJump { width: 74px; height: 74px; bottom: 62px; right: 14px; }
-    #bSpin { width: 54px; height: 54px; right: 96px; bottom: 70px; }
-    #bFludd{ width: 54px; height: 54px; right: 30px; bottom: 12px; }
+    #bJump  { width: 74px; height: 74px; right: 10px; bottom: 34px; font-size: 17px; }
+    #bFludd { width: 56px; height: 56px; right: 82px; bottom: 38px; font-size: 11px; }
+    #bSpin  { width: 48px; height: 48px; right: 28px; bottom: 106px; }
+    #bShift { width: 44px; height: 44px; right: 138px; bottom: 98px; font-size: 15px; }
+    #bUse   { width: 46px; height: 46px; right: 86px; bottom: 152px; font-size: 11px; }
+    #bMenu    { width: 42px; height: 42px; right: 12px; top: 10px; }
+    #bZoomOut { width: 30px; height: 30px; right: 58px; top: 10px; font-size: 14px; }
+    #bZoomIn  { width: 30px; height: 30px; right: 12px; top: 56px; font-size: 14px; }
+    #padToggle { left: 10px; top: 10px; width: 58px; height: 26px; }
   }
 </style>
 </head>
@@ -139,17 +155,32 @@
   <div id="stickKnob"></div>
 </div>
 
-<!-- the always-visible way back to the controls -->
-<div id="padToggleWrap"><div class="btn" id="padToggle" title="show / hide every touch control">pad</div></div>
+<!-- the always-visible way back to the controls (v1.0.12: the ONLY way to hide them) -->
+<div id="padToggleWrap"><div class="btn" id="padToggle" title="show / hide every touch control">HIDE</div></div>
 
 <div id="pad">
-  <!-- action cluster: A = jump (C), B = spin (X), C = FLUDD (Z) -->
-  <!-- A sends BOTH C and Space: the game's own jump check is
+  <!-- Action cluster, bottom-right arc for the right thumb. Every key below is
+       VERIFIED against the game's own AS2 (evidence/gen3_ffdec/export/scripts/):
+         A     jump      Key.isDown(67) || Key.isDown(32)   frame_2/DoAction_2.as:214
+         A also sends ArrowUp (38) — the very key the floating stick sends when
+           pushed up: front-flip at speed (DefineSprite_1105/frame_1/DoAction.as:175),
+           doors (+ KeyTapUP, DefineSprite_968_MainDoorClip/frame_3:10), look-up.
+         FLUDD spray    _root.KeySPACE() (C or Space)       frame_4/DoAction.as:133/664/755
+           — every nozzle (H hover / R rocket / T turbo) lives on the JUMP key, NOT on Z.
+             The old "C · FLUDD · Z" button was really the DIVE/TALK key.
+         B     spin      _root.KeySPIN() = X (88)           frame_4/DoAction.as:648
+         SHIFT nozzle   Key.isDown(16), edge-triggered      frame_4/DoAction.as:55
+         USE   talk/read KeyZ() = Z (90): signs, Toad text, cinema skips
+                   (DefineSprite_1013_CodedSign:8, DefineSprite_186:47, DefineSprite_648:50)
+       Still true from v1.0.10: A sends C AND Space so whichever the runtime maps,
+       the jump fires. -->
        Key.isDown(67) || Key.isDown(32) (evidence/gen3_ffdec .../frame_2/DoAction_2.as:214),
        so whichever a runtime maps correctly, the jump fires. -->
-  <div class="btn" id="bJump"  data-key="c" data-key2=" ">A<small>JUMP · C</small></div>
+  <div class="btn" id="bJump"  data-key="c" data-key2=" " data-key3="ArrowUp">A<small>JUMP · C+UP</small></div>
+  <div class="btn" id="bFludd" data-key="c" data-key2=" ">FLUDD<small>SPRAY · C</small></div>
   <div class="btn" id="bSpin"  data-key="x">B<small>SPIN · X</small></div>
-  <div class="btn" id="bFludd" data-key="z">C<small>FLUDD · Z</small></div>
+  <div class="btn" id="bShift" data-key="Shift">&#8679;<small>NOZZLE</small></div>
+  <div class="btn" id="bUse"   data-key="z">USE<small>TALK · Z</small></div>
 
   <!-- pause / menu (P) -->
   <div class="btn" id="bMenu" data-key="p">&#10073;&#10073;<small>MENU</small></div>
@@ -271,14 +302,16 @@
   // Ruffle expects KeyboardEvents on the player element (that is exactly what its own
   // virtual keyboard does), with `key` naming the virtual key. Flash virtual key codes:
   // arrows 37/38/39/40, C=67, X=88, Z=90, P=80, Space=32, Shift=16.
-  // We set both `key` and `code` (Ruffle prefers `code` when present) so letters and
+  // We set both `key` and `code` (ruffle.js reads both: __wbg_key_* / __wbg_code_*,
+  // and the wasm side carries "KeyC"/"ShiftLeft" identifiers) so letters and
   // arrows resolve the same way on every WebView build.
   var CODE_OF = {
     "ArrowLeft": "ArrowLeft", "ArrowRight": "ArrowRight",
     "ArrowUp": "ArrowUp", "ArrowDown": "ArrowDown",
     "c": "KeyC", "x": "KeyX", "z": "KeyZ", "p": "KeyP",
     "=": "Equal", "-": "Minus",
-    " ": "Space"
+    " ": "Space",
+    "Shift": "ShiftLeft"
   };
   function sendKey(key, type) {
     if (!player) return;
@@ -288,13 +321,13 @@
     player.dispatchEvent(ev);
   }
 
-  /** A button may drive more than one virtual key (A = jump = C + Space). */
+  /** A button may drive up to three virtual keys (A = jump = C + Space + ArrowUp). */
   function keysOf(btn) {
     var out = [];
-    var a = btn.getAttribute("data-key");
-    var b = btn.getAttribute("data-key2");
-    if (a) out.push(a);
-    if (b && b !== a) out.push(b);
+    for (var i = 1; i <= 3; i++) {
+      var k = btn.getAttribute(i === 1 ? "data-key" : "data-key" + i);
+      if (k && out.indexOf(k) === -1) out.push(k);
+    }
     return out;
   }
 
@@ -461,7 +494,10 @@
   /* ---------------- hide / show every touch control ---------------- */
   // One chip (outside #pad and #stickzone, always on screen) hides BOTH the action
   // buttons and the analog stick — and the visible cursor — for a clean picture.
-  // Re-clicking it brings everything back. The hardware keyboard still works.
+  // Re-tapping it brings everything back. The hardware keyboard still works.
+  // v1.0.12: the chip is now the ONLY way to hide the pad. The old double-tap on the
+  // game was removed — two quick taps on the stage (very common while mashing jump)
+  // silently took the controls away, and the "fix" was a tap the player could not see.
   var pad = document.getElementById("pad");
   var toggle = document.getElementById("padToggle");
   var padVisible = true;
@@ -471,6 +507,7 @@
     pad.classList.toggle("hidden", !v);
     zone.classList.toggle("hidden", !v);
     toggle.classList.toggle("off", !v);
+    toggle.textContent = v ? "HIDE" : "SHOW";   // say what the next tap does
     if (!v) {
       releaseAll();                       // nothing may keep walking behind the curtain
       if (cursorPid !== null) { cursorPid = null; }
@@ -480,11 +517,6 @@
 
   toggle.addEventListener("click", function (e) {
     e.stopPropagation();
-    setPadVisible(!padVisible);
-  });
-
-  // Double-tap on the player toggles the same state (useful with a real keyboard).
-  stage.addEventListener("dblclick", function () {
     setPadVisible(!padVisible);
   });
 

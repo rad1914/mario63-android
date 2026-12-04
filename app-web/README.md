@@ -1,6 +1,7 @@
 # Super Mario 63 — fixed offline Android build (ruffle-web in a WebView)
 
-Version **1.0.1**, package `com.rad.supmario63`, produced by generation 3 of this job.
+Version **1.0.12** (package `com.rad.supmario63`) — the current build; the first was
+1.0.1, produced by generation 3 of this job.
 Built because the AIR build in `../app/` **cannot play this game**: the SWF is 100%
 ActionScript 2 and AIR's Android (`mobileDevice`) profile does not execute AS2, so none of the
 game's scripts ran — hence the reported bug "all scenes render at the same time".
@@ -34,9 +35,24 @@ attract demo → menus.
 
 ## Controls
 
-The SWF has no touch code, so the page draws a pad (◀ ▲ ▼ ▶, **A** jump, **B** spin, **C** FLUDD,
-⏸ menu, +/− camera zoom, *pad* button to hide it) that dispatches real `KeyboardEvent`s for the
-virtual key codes the game actually polls (arrows 37/38/39/40, C=67, X=88, Z=90, P=80).
+The SWF has no touch code, so the page draws an action cluster that dispatches real
+`KeyboardEvent`s for the virtual key codes the game polls. Since **v1.0.12** every mapping
+is verified against the game's own AS2 (`evidence/gen3_ffdec/export/scripts/`):
+
+| Control | Keys sent | What the game does with it | Source |
+|---|---|---|---|
+| **A JUMP** | `C`(67) + `Space`(32) + **`ArrowUp`(38)** | jump — and `ArrowUp` is the **same key the floating stick sends when pushed up**: front-flip at speed, doors, look-up | `frame_2/DoAction_2.as:214`, `DefineSprite_1105/frame_1/DoAction.as:175`, `DefineSprite_968_MainDoorClip/frame_3:10` |
+| **FLUDD** | `C`(67) + `Space`(32) | spray — **every nozzle (H hover / R rocket / T turbo) lives on the jump key**, so the spray button sits right next to JUMP | `frame_4/DoAction.as:133/664/755` |
+| **B SPIN** | `X`(88) | spin attack | `frame_4/DoAction.as:648` |
+| **⇧ NOZZLE** | `Shift`(16) | switch FLUDD nozzle (edge-triggered in the game) | `frame_4/DoAction.as:55` |
+| **USE** | `Z`(90) | talk / read signs / skip text | `DefineSprite_1013_CodedSign:8`, `DefineSprite_186:47`, `DefineSprite_648:50` |
+| **MENU** | `P`(80) | pause | `frame_2/DoAction_2.as:246` |
+| **+ / −** | `=`(187) / `-`(189) | camera zoom (the game also accepts PgUp/PgDn 33/34) | `frame_2/DoAction_2.as:222/230` |
+
+Left thumb: the **floating analog stick** (8-way digital arrows 37/38/39/40 — it appears
+wherever you touch the left half of the screen). The **HIDE** chip (top-left) is the only way
+to hide every touch control — since v1.0.12 the old double-tap-on-the-game shortcut is gone,
+because two quick taps while mashing jump silently took the controls away.
 A hardware keyboard or gamepad works too and is the most faithful option.
 
 ## Rebuild

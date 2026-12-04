@@ -1,6 +1,6 @@
 <!doctype html>
 <meta charset="utf-8">
-<title>stuck-key + multitouch + analog stick regression test</title>
+<title>stuck-key + multitouch + analog stick + v1.0.12 pad regression test</title>
 <body style="background:#111;color:#0f0;font:13px monospace">
 <pre id="out"></pre>
 <iframe id="f" src="/index.html" style="width:800px;height:480px"></iframe>
@@ -13,7 +13,10 @@ window.addEventListener('load', function () {
     var f = document.getElementById('f').contentWindow;
     var d = f.document;
     var jump = d.getElementById('bJump');
-    var left = d.getElementById('dLeft');           // may be null in v1.0.7 (d-pad removed)
+    var fludd = d.getElementById('bFludd');
+    var spin = d.getElementById('bSpin');
+    var shift = d.getElementById('bShift');
+    var use = d.getElementById('bUse');
     var zone = d.getElementById('stickzone');
     var knob = d.getElementById('stickKnob');
     var ring = d.getElementById('stickRing');
@@ -41,9 +44,12 @@ window.addEventListener('load', function () {
       return Object.keys(down).map(function (k) { return k === ' ' ? 'Space' : k; })
         .sort().join('+') || '(none)';
     }
+    function keySeq() { // every key/code the page dispatched, in order
+      return keys.map(function (k) { return k.type + ':' + k.key + '/' + (k.code || '-'); }).join(' ');
+    }
     if (pl) {
-      pl.addEventListener('keydown', function (e) { keys.push({ type: 'keydown', key: e.key }); });
-      pl.addEventListener('keyup',   function (e) { keys.push({ type: 'keyup',   key: e.key }); });
+      pl.addEventListener('keydown', function (e) { keys.push({ type: 'keydown', key: e.key, code: e.code }); });
+      pl.addEventListener('keyup',   function (e) { keys.push({ type: 'keyup',   key: e.key, code: e.code }); });
     }
 
     /* ---------- part 1: action buttons (stuck-key regressions) ---------- */
@@ -62,26 +68,62 @@ window.addEventListener('load', function () {
     fire(d.body, 'pointercancel', 11);             // system stole the gesture
     log('3 cancel on body : ' + state(jump) + '   <- must be released');
 
-    if (left) {
-      fire(jump, 'pointerdown', 21);
-      fire(left, 'pointerdown', 22);
-      log('4 A + dLeft      : ' + state(jump) + ' / ' + state(left));
-      fire(left, 'pointerup', 22);
-      log('4 dLeft released : ' + state(jump) + ' / ' + state(left) + '   <- A must stay HELD');
-      fire(jump, 'pointerup', 21);
-      log('4 A released     : ' + state(jump) + ' / ' + state(left));
-    }
+    /* ---------- part 2: what each action button sends (v1.0.12) ---------- */
+    log('--- v1.0.12 keys per button ---');
+    if (!pl) { log('SKIP keys: no ruffle player element yet'); log('DONE'); return; }
 
-    /* ---------- part 2: floating analog stick ---------- */
+    // A (JUMP): C + Space (jump) AND ArrowUp (the stick-up action, replicated)
+    fire(jump, 'pointerdown', 81);
+    log('K1 A held        : keys=' + keyState() + '   <- c+Space+ArrowUp');
+    log('K1 A codes       : ' + keySeq());
+    fire(jump, 'pointerup', 81);
+    log('K1 A released    : keys=' + keyState() + '   <- (none)');
+
+    // FLUDD: the REAL spray key is C/Space (frame_4/DoAction.as:133/664/755), not Z
+    fire(fludd, 'pointerdown', 82);
+    log('K2 FLUDD held    : keys=' + keyState() + '   <- c+Space');
+    fire(fludd, 'pointerup', 82);
+    log('K2 FLUDD released: keys=' + keyState());
+
+    // B (SPIN) = X
+    fire(spin, 'pointerdown', 83);
+    log('K3 SPIN held     : keys=' + keyState());
+    fire(spin, 'pointerup', 83);
+    log('K3 SPIN released : keys=' + keyState());
+
+    // SHIFT = FLUDD nozzle switch (edge-triggered in the game: a clean down+up pair)
+    fire(shift, 'pointerdown', 84);
+    log('K4 SHIFT held    : keys=' + keyState() + '   <- keydown Shift/ShiftLeft');
+    log('K4 SHIFT codes   : ' + keySeq());
+    fire(shift, 'pointerup', 84);
+    log('K4 SHIFT released: keys=' + keyState());
+
+    // USE = Z (signs, Toad text, cinema skips)
+    fire(use, 'pointerdown', 85);
+    log('K5 USE held      : keys=' + keyState());
+    fire(use, 'pointerup', 85);
+    log('K5 USE released  : keys=' + keyState());
+
+    // camera zoom (the game reads 33/34 AND 187/189)
+    var zin = d.getElementById('bZoomIn'), zout = d.getElementById('bZoomOut');
+    fire(zin, 'pointerdown', 86);
+    log('K6 zoom in       : keys=' + keyState());
+    fire(zin, 'pointerup', 86);
+    fire(zout, 'pointerdown', 87);
+    log('K6 zoom out      : keys=' + keyState());
+    fire(zout, 'pointerup', 87);
+
+    // two buttons at once must be independent (multi-touch)
+    fire(jump, 'pointerdown', 91);
+    fire(spin, 'pointerdown', 92);
+    log('K7 A + B together: A=' + state(jump) + ' B=' + state(spin) + ' keys=' + keyState());
+    fire(spin, 'pointerup', 92);
+    log('K7 B released    : A=' + state(jump) + ' keys=' + keyState());
+    fire(jump, 'pointerup', 91);
+    log('K7 A released    : keys=' + keyState() + '   <- (none)');
+
+    /* ---------- part 3: floating analog stick ---------- */
     log('--- stick ---');
-    if (!pl) { log('SKIP stick: no ruffle player element yet'); log('DONE'); return; }
-
-    // A (JUMP) must send BOTH virtual keys the game accepts: C (67) and Space (32)
-    // (game: Key.isDown(67) || Key.isDown(32) — frame_2/DoAction_2.as:214)
-    fire(jump, 'pointerdown', 71);
-    log('A1 A held        : keys=' + keyState() + '   <- must contain c AND Space');
-    fire(jump, 'pointerup', 71);
-    log('A1 A released    : keys=' + keyState() + '   <- must be (none)');
 
     // anchor the stick at (200,400) inside its zone (zone starts at 0,0)
     fire(zone, 'pointerdown', 31, 200, 400);
@@ -107,7 +149,7 @@ window.addEventListener('load', function () {
     fire(d.body, 'pointercancel', 32);             // cancel on a different element
     log('S9 cancel off    : keys=' + keyState() + '   <- must be (none)');
 
-    /* ---------- part 3: opposites never combine ---------- */
+    /* ---------- part 4: opposites never combine ---------- */
     fire(zone, 'pointerdown', 41, 300, 100);
     fire(zone, 'pointermove', 41, 360, 140);        // right+down
     var c1 = keyState();
@@ -116,43 +158,56 @@ window.addEventListener('load', function () {
     log('S10 no-opposites : ' + c1 + ' / ' + c2);
     fire(zone, 'pointerup', 41);
 
-    /* ---------- part 4: one chip hides every touch control (v1.0.8) ---------- */
+    /* ---------- part 5: one chip hides every touch control (v1.0.12) ---------- */
     log('--- pad toggle ---');
     var toggle = d.getElementById('padToggle');
     var padEl = d.getElementById('pad');
     var wrap = d.getElementById('padToggleWrap');
 
-    // the real safety case: you are WALKING and you press "pad" -> everything must
+    // the real safety case: you are WALKING and you press "HIDE" -> everything must
     // vanish and every key must go up, or Mario keeps walking behind the curtain.
     fire(zone, 'pointerdown', 61, 100, 200);
     fire(zone, 'pointermove', 61, 160, 200);
     var walking = keyState();
     toggle.click();
-    log('T1 walking + pad : was ' + walking + ' -> now ' + keyState() + '   <- must be (none)');
+    log('T1 walking + HIDE: was ' + walking + ' -> now ' + keyState() + '   <- must be (none)');
     log('T2 after click   : pad=' + (padEl.classList.contains('hidden') ? 'hidden' : 'shown') +
         ' stickzone=' + (zone.classList.contains('hidden') ? 'hidden' : 'shown') +
         ' display=' + f.getComputedStyle(zone).display +
-        ' toggleStillThere=' + (wrap.style.display !== 'none'));
+        ' toggleStillThere=' + (wrap.style.display !== 'none') +
+        ' chipText=' + toggle.textContent + '   <- must read SHOW');
 
     // injected events cannot reach a display:none element
     fire(zone, 'pointerdown', 63, 100, 200);
     fire(zone, 'pointermove', 63, 160, 200);
     log('T3 poke hidden   : keys=' + keyState() + '   <- must be (none)');
+    // a hidden action button cannot be pressed either
+    fire(jump, 'pointerdown', 65);
+    log('T3b poke A hidden: ' + state(jump) + ' keys=' + keyState() + '   <- must be released');
+    fire(jump, 'pointerup', 65);
 
     toggle.click();
     log('T4 re-click      : pad=' + (padEl.classList.contains('hidden') ? 'hidden' : 'shown') +
-        ' stickzone=' + (zone.classList.contains('hidden') ? 'hidden' : 'shown'));
+        ' stickzone=' + (zone.classList.contains('hidden') ? 'hidden' : 'shown') +
+        ' chipText=' + toggle.textContent + '   <- must read HIDE');
     fire(zone, 'pointerdown', 64, 100, 200);          // stick works again
     fire(zone, 'pointermove', 64, 160, 200);
     log('T5 steer shown   : keys=' + keyState());
     fire(zone, 'pointerup', 64);
     log('T6 released      : keys=' + keyState());
 
-    // double-tap on the game toggles the same state
+    // v1.0.12: double-tap on the game must NOT hide the pad any more
     stage.dispatchEvent(new f.MouseEvent('dblclick', { bubbles: true, cancelable: true }));
-    log('T6 dbltap hides  : pad=' + (padEl.classList.contains('hidden') ? 'hidden' : 'shown'));
+    log('T7 dbltap #1     : pad=' + (padEl.classList.contains('hidden') ? 'hidden' : 'shown') + '   <- must stay SHOWN');
     stage.dispatchEvent(new f.MouseEvent('dblclick', { bubbles: true, cancelable: true }));
-    log('T6 dbltap shows  : pad=' + (padEl.classList.contains('hidden') ? 'hidden' : 'shown'));
+    log('T7 dbltap #2     : pad=' + (padEl.classList.contains('hidden') ? 'hidden' : 'shown') + '   <- must stay SHOWN');
+    // ... and a fast double-tap on A itself must not eat the controls either
+    fire(jump, 'pointerdown', 93);
+    fire(jump, 'pointerup', 93);
+    fire(jump, 'pointerdown', 94);
+    fire(jump, 'pointerup', 94);
+    log('T7dbl A twice    : pad=' + (padEl.classList.contains('hidden') ? 'hidden' : 'shown') +
+        ' A=' + state(jump) + ' keys=' + keyState() + '   <- shown + (none)');
 
     log('DONE');
   }, 4000);
