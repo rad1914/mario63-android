@@ -29,7 +29,8 @@ machine (`aapt2`, `javac`, `d8`, `zipalign`, `apksigner`).
 ```sh
 adb install -r ../artifacts/super-mario-63-ruffle-web.apk
 ```
-or side-load the APK (fresh link: <https://gofile.io/d/27PIGKOi>, md5 `76f7ee518282919573c1c10a9f4e57a4`).
+or side-load the APK (v1.0.12 link: <https://gofile.io/d/edVBi487>, md5 `506e25003f7b82bc449f0c40aba2f8c2`,
+sha256 `0b3bbfb1971442a451c4468e6f0a91e68d8b516d13a5d31159dfd177cb317571`).
 Then open **Super Mario 63**. Expect: the game's own loading screen → title screen with the
 attract demo → menus.
 
