@@ -1,6 +1,6 @@
 <!doctype html>
 <meta charset="utf-8">
-<title>stuck-key + multitouch + analog stick + v1.0.13 pad regression test (stick down disabled)</title>
+<title>stuck-key + multitouch + analog stick + v1.0.14 pad regression test (DOWN button + grid)</title>
 <body style="background:#111;color:#0f0;font:13px monospace">
 <pre id="out"></pre>
 <iframe id="f" src="/index.html" style="width:800px;height:480px"></iframe>
@@ -17,6 +17,7 @@ window.addEventListener('load', function () {
     var spin = d.getElementById('bSpin');
     var shift = d.getElementById('bShift');
     var use = d.getElementById('bUse');
+    var down = d.getElementById('bDown');
     var zone = d.getElementById('stickzone');
     var knob = d.getElementById('stickKnob');
     var ring = d.getElementById('stickRing');
@@ -121,6 +122,21 @@ window.addEventListener('load', function () {
     log('K7 B released    : A=' + state(jump) + ' keys=' + keyState());
     fire(jump, 'pointerup', 91);
     log('K7 A released    : keys=' + keyState() + '   <- (none)');
+
+    // v1.0.14: DOWN button — the key the floating stick stopped sending (v1.0.13)
+    fire(down, 'pointerdown', 71);
+    log('K8 DOWN held     : ' + state(down) + ' keys=' + keyState() + '   <- ArrowDown');
+    fire(down, 'pointerup', 71);
+    log('K8 DOWN released : ' + state(down) + ' keys=' + keyState() + '   <- (none)');
+
+    // and it must not cross-talk with the stick when both are held
+    fire(zone, 'pointerdown', 72, 200, 300);
+    fire(zone, 'pointermove', 72, 200, 240);        // stick pushed UP
+    fire(down, 'pointerdown', 73);
+    log('K8b stick+DOWN   : DOWN=' + state(down) + ' keys=' + keyState() + '   <- ArrowDown+ArrowUp');
+    fire(down, 'pointerup', 73);
+    fire(stage, 'pointerup', 72);                    // finger lifted off the zone
+    log('K8b released     : keys=' + keyState() + '   <- (none)');
 
     /* ---------- part 3: floating analog stick ---------- */
     log('--- stick ---');

@@ -1,0 +1,52 @@
+1 down on A      : HELD
+1 up on A        : released
+2 down on A      : HELD
+2 up on stage    : released   <- must be released
+3 down on A      : HELD
+3 cancel on body : released   <- must be released
+--- v1.0.12 keys per button ---
+K1 A held        : keys=ArrowUp+Space+c   <- c+Space+ArrowUp
+K1 A codes       : keydown:c/KeyC keydown: /Space keydown:ArrowUp/ArrowUp keyup:c/KeyC keyup: /Space keyup:ArrowUp/ArrowUp keydown:c/KeyC keydown: /Space keydown:ArrowUp/ArrowUp keyup:c/KeyC keyup: /Space keyup:ArrowUp/ArrowUp keydown:c/KeyC keydown: /Space keydown:ArrowUp/ArrowUp keyup:c/KeyC keyup: /Space keyup:ArrowUp/ArrowUp keydown:c/KeyC keydown: /Space keydown:ArrowUp/ArrowUp
+K1 A released    : keys=(none)   <- (none)
+K2 FLUDD held    : keys=Space+c   <- c+Space
+K2 FLUDD released: keys=(none)
+K3 SPIN held     : keys=x
+K3 SPIN released : keys=(none)
+K4 SHIFT held    : keys=Shift   <- keydown Shift/ShiftLeft
+K4 SHIFT codes   : keydown:c/KeyC keydown: /Space keydown:ArrowUp/ArrowUp keyup:c/KeyC keyup: /Space keyup:ArrowUp/ArrowUp keydown:c/KeyC keydown: /Space keydown:ArrowUp/ArrowUp keyup:c/KeyC keyup: /Space keyup:ArrowUp/ArrowUp keydown:c/KeyC keydown: /Space keydown:ArrowUp/ArrowUp keyup:c/KeyC keyup: /Space keyup:ArrowUp/ArrowUp keydown:c/KeyC keydown: /Space keydown:ArrowUp/ArrowUp keyup:c/KeyC keyup: /Space keyup:ArrowUp/ArrowUp keydown:c/KeyC keydown: /Space keyup:c/KeyC keyup: /Space keydown:x/KeyX keyup:x/KeyX keydown:Shift/ShiftLeft
+K4 SHIFT released: keys=(none)
+K5 USE held      : keys=z
+K5 USE released  : keys=(none)
+K6 zoom in       : keys==
+K6 zoom out      : keys=-
+K7 A + B together: A=HELD B=HELD keys=ArrowUp+Space+c+x
+K7 B released    : A=HELD keys=ArrowUp+Space+c
+K7 A released    : keys=(none)   <- (none)
+K8 DOWN held     : HELD keys=ArrowDown   <- ArrowDown
+K8 DOWN released : released keys=(none)   <- (none)
+K8b stick+DOWN   : DOWN=HELD keys=ArrowDown+ArrowUp   <- ArrowDown+ArrowUp
+K8b released     : keys=(none)   <- (none)
+--- stick ---
+S1 anchored      : ring=on knob@200px,400px
+S2 full right    : keys=ArrowRight knob@256px,400px
+S3 diagonal      : keys=ArrowRight   <- right only; down disabled
+S4 centre        : keys=(none)
+S5 dead zone     : keys=(none)
+S6 full up       : keys=ArrowUp
+S7 up off zone   : keys=(none)   <- must be (none)
+S8 full down     : keys=(none) knob@100px,256px   <- must be (none); knob still moves (visual ok)
+S8b up after down: keys=ArrowUp   <- ArrowUp (axis still works)
+S9 cancel off    : keys=(none)   <- must be (none)
+S10 no-opposites : ArrowRight / ArrowLeft+ArrowUp   <- ArrowRight / ArrowLeft+ArrowUp
+--- pad toggle ---
+T1 walking + HIDE: was ArrowRight -> now (none)   <- must be (none)
+T2 after click   : pad=hidden stickzone=hidden display=none toggleStillThere=true chipText=SHOW   <- must read SHOW
+T3 poke hidden   : keys=(none)   <- must be (none)
+T3b poke A hidden: released keys=(none)   <- must be released
+T4 re-click      : pad=shown stickzone=shown chipText=HIDE   <- must read HIDE
+T5 steer shown   : keys=ArrowRight
+T6 released      : keys=(none)
+T7 dbltap #1     : pad=shown   <- must stay SHOWN
+T7 dbltap #2     : pad=shown   <- must stay SHOWN
+T7dbl A twice    : pad=shown A=released keys=(none)   <- shown + (none)
+DONE

@@ -63,11 +63,12 @@
   }
   #stickKnob.on { opacity: 1; transform: translate(-50%, -50%) scale(1); }
 
-  /* ================= action pad (v1.0.12 revamp) =================
-     Arc bottom-right for the right thumb: A JUMP is the biggest button and sits
-     in the corner; FLUDD (the real spray key, C) touches it on its left so the
-     thumb rolls A <-> FLUDD without leaving the cluster. SPIN sits above A,
-     SHIFT (nozzle switch) above FLUDD, USE (Z, talk/read) above that. */
+  /* ================= action pad (v1.0.14 comfortable grid) =================
+     Same bottom-right arc for the right thumb, now a COMPACT TWO-COLUMN GRID
+     instead of the old long diagonal: the hot pair (JUMP + FLUDD) rests at the
+     corner where the thumb naturally lies, the warm pair (SPIN + DOWN) sits
+     directly above them, and the cold pair (NOZZLE + USE) tops the grid — the
+     thumb fans out from the corner, never travels along a line. */
   #pad { position: absolute; inset: var(--safe); pointer-events: none; z-index: 20; }
   .btn {
     position: absolute; box-sizing: border-box;
@@ -87,14 +88,18 @@
   .btn.active { background: rgba(255,255,255,.34); border-color: rgba(255,255,255,.8); transform: scale(.94); }
   .btn:active  { background: rgba(255,255,255,.22); }
 
-  /* per-button tint (kept from v1.0.9) + the new arc positions */
+  /* per-button tint (kept from v1.0.9) + the v1.0.14 grid positions
+       row 1 (hot)   FLUDD | JUMP      JUMP keeps the corner, biggest
+       row 2 (warm)  DOWN  | SPIN
+       row 3 (cold)  NOZZLE| USE         */
   #bJump  { --t: 255,92,104;  right: 12px;  bottom: 40px;  width: 92px; height: 92px; font-size: 19px; }
   #bFludd { --t: 255,208,92;  right: 104px; bottom: 44px;  width: 70px; height: 70px; font-size: 12px; }
+  #bDown  { --t: 186,120,255; right: 118px; bottom: 130px; width: 62px; height: 62px; font-size: 20px; }
   #bSpin  { --t: 96,172,255;  right: 36px;  bottom: 132px; width: 60px; height: 60px; }
-  #bShift { --t: 120,255,200; right: 170px; bottom: 120px; width: 54px; height: 54px; font-size: 17px; }
-  #bUse   { --t: 210,210,220; right: 106px; bottom: 188px; width: 56px; height: 56px; font-size: 12px; }
-  #bJump, #bFludd, #bSpin, #bShift, #bUse { background: rgba(var(--t), .14); border-color: rgba(var(--t), .55); }
-  #bJump.active, #bFludd.active, #bSpin.active, #bShift.active, #bUse.active { background: rgba(var(--t), .38); border-color: rgb(var(--t)); }
+  #bShift { --t: 120,255,200; right: 178px; bottom: 202px; width: 50px; height: 50px; font-size: 17px; }
+  #bUse   { --t: 210,210,220; right: 106px; bottom: 200px; width: 56px; height: 56px; font-size: 12px; }
+  #bJump, #bFludd, #bSpin, #bShift, #bUse, #bDown { background: rgba(var(--t), .14); border-color: rgba(var(--t), .55); }
+  #bJump.active, #bFludd.active, #bSpin.active, #bShift.active, #bUse.active, #bDown.active { background: rgba(var(--t), .38); border-color: rgb(var(--t)); }
 
   /* utilities: pause + camera zoom, out of the thumb's way */
   #bMenu    { right: 14px; top: 12px; width: 50px; height: 50px; }
@@ -131,13 +136,14 @@
   #padToggle.off { opacity: .38; }
   #pad.hidden, #stickzone.hidden { display: none; }
 
-  /* small phones: slightly tighter arc */
+  /* small phones: slightly tighter grid (v1.0.14) */
   @media (max-width: 620px) {
     #bJump  { width: 74px; height: 74px; right: 10px; bottom: 34px; font-size: 17px; }
     #bFludd { width: 56px; height: 56px; right: 82px; bottom: 38px; font-size: 11px; }
-    #bSpin  { width: 48px; height: 48px; right: 28px; bottom: 106px; }
-    #bShift { width: 44px; height: 44px; right: 138px; bottom: 98px; font-size: 15px; }
-    #bUse   { width: 46px; height: 46px; right: 86px; bottom: 152px; font-size: 11px; }
+    #bDown  { width: 52px; height: 52px; right: 92px; bottom: 100px; font-size: 17px; }
+    #bSpin  { width: 48px; height: 48px; right: 28px; bottom: 112px; }
+    #bShift { width: 44px; height: 44px; right: 118px; bottom: 160px; font-size: 15px; }
+    #bUse   { width: 46px; height: 46px; right: 54px; bottom: 168px; font-size: 11px; }
     #bMenu    { width: 42px; height: 42px; right: 12px; top: 10px; }
     #bZoomOut { width: 30px; height: 30px; right: 58px; top: 10px; font-size: 14px; }
     #bZoomIn  { width: 30px; height: 30px; right: 12px; top: 56px; font-size: 14px; }
@@ -170,6 +176,8 @@
              The old "C · FLUDD · Z" button was really the DIVE/TALK key.
          B     spin      _root.KeySPIN() = X (88)           frame_4/DoAction.as:648
          SHIFT nozzle   Key.isDown(16), edge-triggered      frame_4/DoAction.as:55
+         DOWN  ▼        _root.KeyDOWN() = Key.isDown(40)     frame_2/DoAction_2.as:118-133
+                          (view scroll reads isDown(40) too: frame_5/DoAction.as:235)
          USE   talk/read KeyZ() = Z (90): signs, Toad text, cinema skips
                    (DefineSprite_1013_CodedSign:8, DefineSprite_186:47, DefineSprite_648:50)
        Still true from v1.0.10: A sends C AND Space so whichever the runtime maps,
@@ -178,6 +186,11 @@
        so whichever a runtime maps correctly, the jump fires. -->
   <div class="btn" id="bJump"  data-key="c" data-key2=" " data-key3="ArrowUp">A<small>JUMP · C+UP</small></div>
   <div class="btn" id="bFludd" data-key="c" data-key2=" ">FLUDD<small>SPRAY · C</small></div>
+  <!-- v1.0.14: the DOWN key the floating stick stopped sending when its down
+       function was disabled (v1.0.13) — _root.KeyDOWN() = Key.isDown(40)
+       (evidence/gen3_ffdec/export/scripts/frame_2/DoAction_2.as:118-133); the
+       view scroll also reads isDown(40) (frame_5/DoAction.as:235). -->
+  <div class="btn" id="bDown"  data-key="ArrowDown">&#9660;<small>DOWN &#183; 40</small></div>
   <div class="btn" id="bSpin"  data-key="x">B<small>SPIN · X</small></div>
   <div class="btn" id="bShift" data-key="Shift">&#8679;<small>NOZZLE</small></div>
   <div class="btn" id="bUse"   data-key="z">USE<small>TALK · Z</small></div>
