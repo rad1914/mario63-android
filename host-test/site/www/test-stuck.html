@@ -1,6 +1,6 @@
 <!doctype html>
 <meta charset="utf-8">
-<title>stuck-key + multitouch + analog stick + v1.0.12 pad regression test</title>
+<title>stuck-key + multitouch + analog stick + v1.0.13 pad regression test (stick down disabled)</title>
 <body style="background:#111;color:#0f0;font:13px monospace">
 <pre id="out"></pre>
 <iframe id="f" src="/index.html" style="width:800px;height:480px"></iframe>
@@ -131,7 +131,7 @@ window.addEventListener('load', function () {
     fire(zone, 'pointermove', 31, 260, 400);        // 60px right
     log('S2 full right    : keys=' + keyState() + ' knob@' + knob.style.left + ',' + knob.style.top);
     fire(zone, 'pointermove', 31, 250, 445);        // right + down (diagonal)
-    log('S3 diagonal      : keys=' + keyState());
+    log('S3 diagonal      : keys=' + keyState() + '   <- right only; down disabled');
     fire(zone, 'pointermove', 31, 200, 400);        // back to centre -> all released
     log('S4 centre        : keys=' + keyState());
     fire(zone, 'pointermove', 31, 214, 398);        // inside dead zone
@@ -144,18 +144,21 @@ window.addEventListener('load', function () {
 
     // a second full cycle to be sure nothing lingered
     fire(zone, 'pointerdown', 32, 100, 200);
-    fire(zone, 'pointermove', 32, 100, 260);
-    log('S8 full down     : keys=' + keyState());
+    fire(zone, 'pointermove', 32, 100, 260);        // 60px DOWN: v1.0.13 sends no key
+    log('S8 full down     : keys=' + keyState() + ' knob@' + knob.style.left + ',' + knob.style.top +
+        '   <- must be (none); knob still moves (visual ok)');
+    fire(zone, 'pointermove', 32, 100, 140);        // now push UP after the dead down: axis alive
+    log('S8b up after down: keys=' + keyState() + '   <- ArrowUp (axis still works)');
     fire(d.body, 'pointercancel', 32);             // cancel on a different element
     log('S9 cancel off    : keys=' + keyState() + '   <- must be (none)');
 
     /* ---------- part 4: opposites never combine ---------- */
     fire(zone, 'pointerdown', 41, 300, 100);
-    fire(zone, 'pointermove', 41, 360, 140);        // right+down
+    fire(zone, 'pointermove', 41, 360, 140);        // right+down (down ignored in v1.0.13)
     var c1 = keyState();
     fire(zone, 'pointermove', 41, 240, 60);         // left+up
     var c2 = keyState();
-    log('S10 no-opposites : ' + c1 + ' / ' + c2);
+    log('S10 no-opposites : ' + c1 + ' / ' + c2 + '   <- ArrowRight / ArrowLeft+ArrowUp');
     fire(zone, 'pointerup', 41);
 
     /* ---------- part 5: one chip hides every touch control (v1.0.12) ---------- */

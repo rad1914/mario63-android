@@ -375,6 +375,8 @@
   // 8-way digital keys; what makes it feel native is the stick itself: it appears
   // under your thumb, the knob tracks your finger 1:1 with a radius clamp, a
   // dead zone stops drift, and diagonal pushes hold two arrows at once.
+  // v1.0.13: the DOWN direction is disabled — the knob still moves, but the pad
+  // sends no ArrowDown (the user asked for the circular control's down OFF).
   var zone   = document.getElementById("stickzone");
   var ring   = document.getElementById("stickRing");
   var knob   = document.getElementById("stickKnob");
@@ -429,7 +431,9 @@
     if (mag >= DEAD) {
       var nx = dx / TRAVEL, ny = dy / TRAVEL;
       if (nx < -AXIS) want.left = true; else if (nx > AXIS) want.right = true;
-      if (ny < -AXIS) want.up = true;   else if (ny > AXIS) want.down = true;
+      if (ny < -AXIS) want.up = true;
+      /* "down" DISABLED on purpose (v1.0.13): the knob still follows the thumb and
+         the ring still shows the push, but no ArrowDown ever reaches the game. */
     }
     applyStickKeys(want);
   }
