@@ -67,8 +67,9 @@ sh scripts/verify-webview-apk.sh       # structural verification, no device need
 
 Requirements: `env/android-sdk` (platforms/android-34, build-tools/34.0.0) and
 `/usr/lib/jvm/java-17-openjdk` (Java 27 is not usable). Everything else is in this folder.
-Signing: first run creates `third_party/mario63-keystore.p12` (CN=Rad, 2048-RSA, storepass
-`mario63-release`, alias `supmario63`); side-loading only.
+Signing: first run creates `third_party/mario63-keystore.p12` (CN=Rad, 2048-RSA, alias
+`supmario63`, storepass read from the gitignored `third_party/mario63-keystore.pass`);
+side-loading only.
 
 ## Known limits (see `../reports/FIX-scenes.md` §5)
 

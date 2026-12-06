@@ -20,7 +20,15 @@ export JAVA_HOME
 OUT=${1:-$PROJ/artifacts/super-mario-63-ruffle-web.apk}
 BUILD=$APP/build
 KEYSTORE=$PROJ/third_party/mario63-keystore.p12
-STOREPASS=REDACTED-keystore-password
+# The keystore password lives ONLY in a gitignored file (never in the repo, never
+# in history): third_party/mario63-keystore.pass (chmod 600). Create it once:
+#   printf '%s' 'tu-password' > third_party/mario63-keystore.pass && chmod 600 third_party/mario63-keystore.pass
+PASSFILE=$PROJ/third_party/mario63-keystore.pass
+if [ ! -f "$PASSFILE" ]; then
+  echo "ERROR: $PASSFILE missing — it holds the keystore password and is gitignored on purpose." >&2
+  exit 1
+fi
+STOREPASS=$(cat "$PASSFILE")
 KEYALIAS=supmario63
 
 echo "== 0. clean build dir"
