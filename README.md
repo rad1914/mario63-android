@@ -48,6 +48,7 @@ del usuario.
 
 | archivo | contenido |
 |---|---|
+| **`README-TECNICO.md`** | **README técnico detallado: arquitectura, pad, build, servidor, guardado, verificación, publicación, seguridad, límites** |
 | `reports/FINAL.md` | reporte final consolidado |
 | `reports/FIX-scenes.md` | por qué AIR no servía (bug "todas las escenas a la vez") |
 | `reports/FIX2-http-headers.md` | bug de cabeceras HTTP del servidor local |
